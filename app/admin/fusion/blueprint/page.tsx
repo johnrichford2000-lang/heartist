@@ -809,7 +809,18 @@ export default function AdminBlueprintPage() {
                                   <div key={m.id} style={{ display: "flex", flexDirection: "column", gap: "15px", padding: "15px", background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "8px" }}>
                                     <div style={{ display: "flex", gap: "15px", alignItems: "center" }}>
                                       <div style={{ width: "50px", height: "50px", borderRadius: "50%", background: "rgba(255,255,255,0.1)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.5rem", overflow: "hidden", flexShrink: 0 }}>
-                                        {m.img && m.img.startsWith("data:") ? <img src={m.img} alt={m.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : m.img && m.img.startsWith("http") ? <img src={m.img} alt={m.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : m.img || "https://zdnmideipijqfehgzmos.supabase.co/storage/v1/object/public/avatars/default_avatar.jpg"}
+                                        <img
+                                          src={
+                                            m.img && (m.img.startsWith("data:") || m.img.startsWith("http") || m.img.startsWith("/"))
+                                              ? m.img
+                                              : "https://zdnmideipijqfehgzmos.supabase.co/storage/v1/object/public/avatars/default_avatar.jpg"
+                                          }
+                                          alt={m.name}
+                                          onError={(e) => {
+                                            e.currentTarget.src = "https://zdnmideipijqfehgzmos.supabase.co/storage/v1/object/public/avatars/default_avatar.jpg";
+                                          }}
+                                          style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                                        />
                                       </div>
                                       <div style={{ flex: 1 }}>
                                         <div style={{ fontWeight: "bold", color: "var(--neon-white)", wordBreak: "break-word" }}>{m.title ? `${m.title} ${m.name}` : m.name}</div>
@@ -852,7 +863,18 @@ export default function AdminBlueprintPage() {
                               <div key={m.id} style={{ display: "flex", flexDirection: "column", gap: "15px", padding: "15px", background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "8px" }}>
                                 <div style={{ display: "flex", gap: "15px", alignItems: "center" }}>
                                   <div style={{ width: "50px", height: "50px", borderRadius: "50%", background: "rgba(255,255,255,0.1)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.5rem", overflow: "hidden", flexShrink: 0 }}>
-                                    {m.img && m.img.startsWith("data:") ? <img src={m.img} alt={m.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : m.img && m.img.startsWith("http") ? <img src={m.img} alt={m.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : m.img || "https://zdnmideipijqfehgzmos.supabase.co/storage/v1/object/public/avatars/default_avatar.jpg"}
+                                    <img
+                                      src={
+                                        m.img && (m.img.startsWith("data:") || m.img.startsWith("http") || m.img.startsWith("/"))
+                                          ? m.img
+                                          : "https://zdnmideipijqfehgzmos.supabase.co/storage/v1/object/public/avatars/default_avatar.jpg"
+                                      }
+                                      alt={m.name}
+                                      onError={(e) => {
+                                        e.currentTarget.src = "https://zdnmideipijqfehgzmos.supabase.co/storage/v1/object/public/avatars/default_avatar.jpg";
+                                      }}
+                                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                                    />
                                   </div>
                                   <div style={{ flex: 1 }}>
                                     <div style={{ fontWeight: "bold", color: "var(--neon-white)", wordBreak: "break-word" }}>{m.title ? `${m.title} ${m.name}` : m.name}</div>

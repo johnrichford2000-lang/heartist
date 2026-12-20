@@ -517,12 +517,19 @@ export default function BlueprintPage() {
                           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: "20px" }}>
                             {uniqueGroupMembers.map((member, idx) => (
                               <div key={idx} className="card" style={{ textAlign: "center", padding: "20px 10px" }}>
-                                <div style={{ width: "80px", height: "80px", margin: "0 auto 15px", borderRadius: "50%", overflow: "hidden", border: "2px solid var(--neon-yellow)", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "3.5rem", background: "rgba(255,255,255,0.1)" }}>
-                                  {member.img && (member.img.startsWith("http") || member.img.startsWith("data:")) ? (
-                                    <img src={member.img} alt={member.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                                  ) : (
-                                    member.img || "https://zdnmideipijqfehgzmos.supabase.co/storage/v1/object/public/avatars/default_avatar.jpg"
-                                  )}
+                                <div style={{ width: "80px", height: "80px", margin: "0 auto 15px", borderRadius: "50%", overflow: "hidden", border: "2px solid var(--neon-yellow)", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(255,255,255,0.1)" }}>
+                                  <img
+                                    src={
+                                      member.img && (member.img.startsWith("http") || member.img.startsWith("data:") || member.img.startsWith("/"))
+                                        ? member.img
+                                        : "https://zdnmideipijqfehgzmos.supabase.co/storage/v1/object/public/avatars/default_avatar.jpg"
+                                    }
+                                    alt={member.name}
+                                    onError={(e) => {
+                                      e.currentTarget.src = "https://zdnmideipijqfehgzmos.supabase.co/storage/v1/object/public/avatars/default_avatar.jpg";
+                                    }}
+                                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                                  />
                                 </div>
                                 <h3 style={{ fontSize: "1.1rem", color: "var(--neon-white)", fontFamily: "var(--font-outfit)", marginBottom: "5px" }}>
                                   {member.title ? `${member.title} ${member.name}` : member.name}
@@ -532,7 +539,7 @@ export default function BlueprintPage() {
                                 </p>
                                 {member.church && (
                                   <p style={{ color: "var(--text-muted)", fontSize: "0.8rem", margin: "5px 0 0 0", fontStyle: "italic" }}>
-                                    ({member.church})
+                                    ({member.church.trim().replace(/^\(+|\)+$/g, "")})
                                   </p>
                                 )}
                               </div>
