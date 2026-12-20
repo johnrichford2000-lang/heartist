@@ -1468,39 +1468,58 @@ html[data-theme="light"] textarea::placeholder {
   color: #71717a !important;
 }
 
-/* Adapt hardcoded dark modals, dropdowns, panels & back buttons (DOM-serialized rgb/rgba) */
-html[data-theme="light"] [style*="rgba(10, 10, 10, 0.75)"],
-html[data-theme="light"] [style*="rgba(10, 10, 10, 0.85)"],
-html[data-theme="light"] [style*="rgba(10, 10, 10, 0.95)"],
-html[data-theme="light"] [style*="rgba(15, 15, 15"],
-html[data-theme="light"] [style*="rgba(18, 18, 20"],
-html[data-theme="light"] [style*="rgba(20, 20, 20"] {
+/* Adapt hardcoded dark modals, dropdowns, panels & back buttons (ONLY background properties, never shadows) */
+html[data-theme="light"] [style*="background: rgba(10, 10, 10, 0.75)"],
+html[data-theme="light"] [style*="background: rgba(10, 10, 10, 0.85)"],
+html[data-theme="light"] [style*="background: rgba(10, 10, 10, 0.95)"],
+html[data-theme="light"] [style*="background: rgba(15, 15, 15"],
+html[data-theme="light"] [style*="background: rgba(18, 18, 20"],
+html[data-theme="light"] [style*="background: rgba(20, 20, 20"],
+html[data-theme="light"] [style*="background-color: rgba(10, 10, 10"],
+html[data-theme="light"] [style*="background-color: rgba(15, 15, 15"],
+html[data-theme="light"] [style*="background-color: rgba(18, 18, 20"],
+html[data-theme="light"] [style*="background-color: rgba(20, 20, 20"] {
   background: rgba(255, 255, 255, 0.97) !important;
   box-shadow: 0 4px 18px rgba(24, 24, 27, 0.1);
 }
 
-html[data-theme="light"] [style*="rgba(0, 0, 0, 0.2)"],
-html[data-theme="light"] [style*="rgba(0, 0, 0, 0.3)"],
-html[data-theme="light"] [style*="rgba(0, 0, 0, 0.35)"],
-html[data-theme="light"] [style*="rgba(0, 0, 0, 0.4)"],
-html[data-theme="light"] [style*="rgba(0, 0, 0, 0.45)"],
-html[data-theme="light"] [style*="rgba(0, 0, 0, 0.5)"],
-html[data-theme="light"] [style*="rgba(0, 0, 0, 0.6)"] {
+html[data-theme="light"] [style*="background: rgba(0, 0, 0, 0.2)"],
+html[data-theme="light"] [style*="background: rgba(0, 0, 0, 0.3)"],
+html[data-theme="light"] [style*="background: rgba(0, 0, 0, 0.35)"],
+html[data-theme="light"] [style*="background: rgba(0, 0, 0, 0.4)"],
+html[data-theme="light"] [style*="background: rgba(0, 0, 0, 0.45)"],
+html[data-theme="light"] [style*="background: rgba(0, 0, 0, 0.5)"],
+html[data-theme="light"] [style*="background: rgba(0, 0, 0, 0.6)"],
+html[data-theme="light"] [style*="background-color: rgba(0, 0, 0, 0.2)"],
+html[data-theme="light"] [style*="background-color: rgba(0, 0, 0, 0.3)"],
+html[data-theme="light"] [style*="background-color: rgba(0, 0, 0, 0.4)"],
+html[data-theme="light"] [style*="background-color: rgba(0, 0, 0, 0.5)"],
+html[data-theme="light"] [style*="background-color: rgba(0, 0, 0, 0.6)"] {
   background: rgba(255, 255, 255, 0.92) !important;
-  border-color: rgba(24, 24, 27, 0.14) !important;
 }
 
-html[data-theme="light"] [style*="rgba(255, 255, 255, 0.02)"],
-html[data-theme="light"] [style*="rgba(255, 255, 255, 0.03)"],
-html[data-theme="light"] [style*="rgba(255, 255, 255, 0.04)"],
-html[data-theme="light"] [style*="rgba(255, 255, 255, 0.05)"],
-html[data-theme="light"] [style*="rgba(255, 255, 255, 0.06)"],
-html[data-theme="light"] [style*="rgba(255, 255, 255, 0.08)"],
-html[data-theme="light"] [style*="rgba(255, 255, 255, 0.1)"],
-html[data-theme="light"] [style*="rgba(255, 255, 255, 0.12)"],
-html[data-theme="light"] [style*="rgba(255, 255, 255, 0.15)"],
-html[data-theme="light"] [style*="rgba(255, 255, 255, 0.2)"] {
-  border-color: rgba(24, 24, 27, 0.14) !important;
+/* Adapt ONLY translucent-white borders (never override colored team borders or pink featured borders!) */
+html[data-theme="light"] [style*="border: 1px solid rgba(255, 255, 255, 0."],
+html[data-theme="light"] [style*="border: 1px dashed rgba(255, 255, 255, 0."],
+html[data-theme="light"] [style*="border: 2px solid rgba(255, 255, 255, 0."],
+html[data-theme="light"] [style*="border-color: rgba(255, 255, 255, 0."] {
+  border-color: rgba(24, 24, 27, 0.15) !important;
+}
+
+html[data-theme="light"] [style*="border-top: 1px solid rgba(255, 255, 255, 0."] {
+  border-top-color: rgba(24, 24, 27, 0.14) !important;
+}
+
+html[data-theme="light"] [style*="border-bottom: 1px solid rgba(255, 255, 255, 0."] {
+  border-bottom-color: rgba(24, 24, 27, 0.14) !important;
+}
+
+html[data-theme="light"] [style*="border-left: 1px solid rgba(255, 255, 255, 0."] {
+  border-left-color: rgba(24, 24, 27, 0.14) !important;
+}
+
+html[data-theme="light"] [style*="border-right: 1px solid rgba(255, 255, 255, 0."] {
+  border-right-color: rgba(24, 24, 27, 0.14) !important;
 }
 
 /* Give subtle light surface to inner rows/chips that used translucent white on dark modals */
@@ -1548,6 +1567,16 @@ html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="
 html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="color: rgba(255, 255, 255, 0.7)"],
 html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="color: rgba(255, 255, 255, 0.8)"] {
   color: #52525b !important;
+}
+
+html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="color: rgba(255, 255, 255, 0.85)"],
+html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="color: rgba(255, 255, 255, 0.9)"],
+html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="color: rgba(255, 255, 255, 0.95)"],
+html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="color: rgb(238, 238, 238)"],
+html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="color: rgb(224, 224, 224)"],
+html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="color: rgb(221, 221, 221)"],
+html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="color: rgb(204, 204, 204)"] {
+  color: #18181b !important;
 }
 
 
