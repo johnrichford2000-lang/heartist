@@ -9,38 +9,15 @@ import HeartistLogo from "@/components/HeartistLogo";
 import GlobalBottomNav from "@/components/GlobalBottomNav";
 import { fetchAnnouncements, fetchSystemSetting } from "@/lib/fusionSync";
 import { formatTimeAgo } from "@/lib/timeAgo";
-
-const DEVOTIONS = [
-  {
-    verse: "Jeremiah 29:11",
-    text: '"For I know the plans I have for you,” declares the Lord, “plans to prosper you and not to harm you, plans to give you hope and a future."',
-    reflection: "God's timing is perfect. Even when things seem uncertain, trust that He is working behind the scenes for your good."
-  },
-  {
-    verse: "Philippians 4:13",
-    text: '"I can do all this through him who gives me strength."',
-    reflection: "Whatever challenges you face today, you don't have to face them alone. Draw your strength from Him."
-  },
-  {
-    verse: "Proverbs 3:5-6",
-    text: '"Trust in the Lord with all your heart and lean not on your own understanding; in all your ways submit to him, and he will make your paths straight."',
-    reflection: "Surrender your worries today. When we stop trying to control everything, God steps in and guides our way."
-  },
-  {
-    verse: "Isaiah 40:31",
-    text: '"But those who hope in the Lord will renew their strength. They will soar on wings like eagles; they will run and not grow weary, they will walk and not be faint."',
-    reflection: "Are you feeling tired or burned out? Rest in God's presence today and let Him renew your spirit."
-  },
-  {
-    verse: "Romans 8:28",
-    text: '"And we know that in all things God works for the good of those who love him, who have been called according to his purpose."',
-    reflection: "Every piece of your story has a purpose. Keep loving God, and watch how He weaves everything together for good."
-  }
-];
+import {
+  DailyDevotionData,
+  fetchDailyDevotion,
+  getInitialDailyDevotion
+} from "@/lib/dailyVerse";
 
 export default function Home() {
   const router = useRouter();
-  const [dailyDevotion, setDailyDevotion] = useState(DEVOTIONS[0]);
+  const [dailyDevotion, setDailyDevotion] = useState<DailyDevotionData>(() => getInitialDailyDevotion());
   const [currentDate, setCurrentDate] = useState("");
   const [fusionTheme, setFusionTheme] = useState("CYBER GLOW");
   const [exhibitPhotos, setExhibitPhotos] = useState<any[]>([]);
@@ -196,12 +173,16 @@ export default function Home() {
     });
     setCurrentDate(formattedDate);
 
-    // Update devotion based on day of year (consistent Word of the Day)
-    const start = new Date(today.getFullYear(), 0, 0);
-    const diff = Number(today) - Number(start);
-    const oneDay = 1000 * 60 * 60 * 24;
-    const dayOfYear = Math.floor(diff / oneDay);
-    setDailyDevotion(DEVOTIONS[dayOfYear % DEVOTIONS.length]);
+    // Load live Daily Verse (OurManna + Bible-API 200-verse yearly rotation)
+    let cancelled = false;
+    fetchDailyDevotion().then((devotion) => {
+      if (!cancelled) {
+        setDailyDevotion(devotion);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   return (

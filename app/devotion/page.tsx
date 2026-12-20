@@ -24,6 +24,11 @@ import {
   getStreakTierColor,
   getDailyRotatingBoxColor
 } from "@/lib/devotionStreakSync";
+import {
+  DailyDevotionData,
+  fetchDailyDevotion,
+  getInitialDailyDevotion
+} from "@/lib/dailyVerse";
 
 function getActiveBoxTheme(streakData: DevotionStreakData, currentDateStr?: string) {
   // 1. If not completed and not restored -> Gray Box
@@ -259,34 +264,6 @@ function DevotionStreakHeart({
     </svg>
   );
 }
-
-const DEVOTIONS = [
-  {
-    verse: "Jeremiah 29:11",
-    text: '"For I know the plans I have for you," declares the Lord, "plans to prosper you and not to harm you, plans to give you hope and a future."',
-    reflection: "Gods timing is perfect. Even when things seem uncertain, trust that He is working behind the scenes for your good."
-  },
-  {
-    verse: "Philippians 4:13",
-    text: '"I can do all this through him who gives me strength."',
-    reflection: "Whatever challenges you face today, you dont have to face them alone. Draw your strength from Him."
-  },
-  {
-    verse: "Proverbs 3:5-6",
-    text: '"Trust in the Lord with all your heart and lean not on your own understanding; in all your ways submit to him, and he will make your paths straight."',
-    reflection: "Surrender your worries today. When we stop trying to control everything, God steps in and guides our way."
-  },
-  {
-    verse: "Isaiah 40:31",
-    text: '"But those who hope in the Lord will renew their strength. They will soar on wings like eagles; they will run and not grow weary, they will walk and not be faint."',
-    reflection: "Are you feeling tired or burned out? Rest in Gods presence today and let Him renew your spirit."
-  },
-  {
-    verse: "Romans 8:28",
-    text: '"And we know that in all things God works for the good of those who love him, who have been called according to his purpose."',
-    reflection: "Every piece of your story has a purpose. Keep loving God, and watch how He weaves everything together for good."
-  }
-];
 
 export interface MethodField {
   key: string;
@@ -712,7 +689,7 @@ function renderFormattedDevotionText(text: string) {
 }
 
 export default function DevotionPage() {
-  const [dailyDevotion, setDailyDevotion] = useState(DEVOTIONS[0]);
+  const [dailyDevotion, setDailyDevotion] = useState<DailyDevotionData>(() => getInitialDailyDevotion());
   const [currentDate, setCurrentDate] = useState("");
   const [journalTitle, setJournalTitle] = useState("");
   const [methodInputs, setMethodInputs] = useState<Record<string, string>>({});
@@ -823,14 +800,19 @@ export default function DevotionPage() {
     const formatted = formatDevotionDate(new Date());
     setCurrentDate(formatted);
 
-    const today = new Date();
-    const start = new Date(today.getFullYear(), 0, 0);
-    const diff = today.getTime() - start.getTime();
-    const oneDay = 1000 * 60 * 60 * 24;
-    const dayOfYear = Math.floor(diff / oneDay);
-    const todayDevotion = DEVOTIONS[dayOfYear % DEVOTIONS.length];
-    setDailyDevotion(todayDevotion);
-    setReflectionQuoteInput(todayDevotion.reflection);
+    const initialDevotion = getInitialDailyDevotion();
+    setDailyDevotion(initialDevotion);
+    setReflectionQuoteInput(initialDevotion.reflection);
+
+    let verseCancelled = false;
+    fetchDailyDevotion().then((liveDevotion) => {
+      if (!verseCancelled) {
+        setDailyDevotion(liveDevotion);
+        setReflectionQuoteInput((prev) =>
+          !prev || prev === initialDevotion.reflection ? liveDevotion.reflection : prev
+        );
+      }
+    });
 
     let devotionsChannel: any = null;
 
@@ -897,6 +879,7 @@ export default function DevotionPage() {
     initUserAndDevotions();
 
     return () => {
+      verseCancelled = true;
       if (devotionsChannel) supabase.removeChannel(devotionsChannel);
     };
   }, []);
@@ -911,6 +894,12 @@ export default function DevotionPage() {
         // A new day has arrived (00:00 passed)!
         currentDayStr = newDayStr;
         setCurrentDate(formatDevotionDate(new Date()));
+
+        // Fetch fresh verse for the new day
+        fetchDailyDevotion().then((freshDevotion) => {
+          setDailyDevotion(freshDevotion);
+          setReflectionQuoteInput(freshDevotion.reflection);
+        });
 
         // Re-evaluate streak for the new day
         if (currentUser) {
