@@ -9,13 +9,13 @@ export default function HeartistLogo({ className = "", width = 45, height = 45 }
       xmlns="http://www.w3.org/2000/svg"
     >
       {/* Horizontal Yellow Bar (Back) */}
-      <rect x="8" y="15" width="30" height="12" rx="2" fill="#ffea00" />
+      <rect x="8" y="15" width="30" height="12" rx="2" fill="var(--logo-accent-color, #ffea00)" />
       
-      {/* Left White Bar (Front) */}
-      <rect x="2" y="2" width="10" height="38" rx="2" fill="white" />
+      {/* Left Vertical Bar (Front) */}
+      <rect x="2" y="2" width="10" height="38" rx="2" fill="var(--logo-bar-color, #ffffff)" />
       
-      {/* Right White Bar (Front) */}
-      <rect x="20" y="8" width="10" height="36" rx="2" fill="white" />
+      {/* Right Vertical Bar (Front) */}
+      <rect x="20" y="8" width="10" height="36" rx="2" fill="var(--logo-bar-color, #ffffff)" />
     </svg>
   );
 }

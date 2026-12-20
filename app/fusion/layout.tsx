@@ -84,7 +84,7 @@ export default function FusionLayout({ children }: { children: React.ReactNode }
       
       {/* Primary Bottom Navigation Bar for Fusion Camp - Smart Auto-Fit */}
       {pathname !== "/fusion/trash" && (
-        <div style={{ position: "fixed", bottom: 0, left: 0, width: "100%", background: "rgba(10, 10, 10, 0.95)", borderTop: "1px solid rgba(255, 234, 0, 0.3)", backdropFilter: "blur(10px)", zIndex: 1000 }}>
+        <div style={{ position: "fixed", bottom: 0, left: 0, width: "100%", background: "var(--nav-bg)", borderTop: "1px solid var(--nav-border)", backdropFilter: "blur(10px)", zIndex: 1000 }}>
           <div ref={scrollRef} className="fusion-bottom-nav-container">
             {/* Main */}
             <Link href="/" className="fusion-nav-item">

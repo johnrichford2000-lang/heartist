@@ -281,7 +281,7 @@ export default function GlobalBottomNav() {
   }
 
   return (
-    <div style={{ position: "fixed", bottom: 0, left: 0, width: "100%", background: "rgba(10, 10, 10, 0.95)", borderTop: "1px solid rgba(255, 234, 0, 0.3)", backdropFilter: "blur(10px)", zIndex: 1000 }}>
+    <div style={{ position: "fixed", bottom: 0, left: 0, width: "100%", background: "var(--nav-bg)", borderTop: "1px solid var(--nav-border)", backdropFilter: "blur(10px)", zIndex: 1000 }}>
       {/* Left Arrow (hidden by CSS on touch screens to prevent overlapping taps) */}
       <button onClick={() => scrollNav('left')} className="nav-scroll-arrow" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: "32px", background: "transparent", border: "none", color: "var(--neon-yellow)", cursor: "pointer", zIndex: 5, display: "flex", alignItems: "center", justifyContent: "flex-start", paddingLeft: "6px" }}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>

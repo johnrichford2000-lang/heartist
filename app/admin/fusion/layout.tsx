@@ -58,7 +58,7 @@ export default function AdminFusionLayout({ children }: { children: React.ReactN
       
       {/* Primary Bottom Navigation Bar for Admin Fusion Modules */}
       {/* Primary Bottom Navigation Bar for Admin Fusion Modules - Smart Auto-Fit */}
-      <div style={{ position: "fixed", bottom: 0, left: 0, width: "100%", background: "rgba(10, 10, 10, 0.95)", borderTop: "1px solid rgba(255, 234, 0, 0.3)", backdropFilter: "blur(10px)", zIndex: 1000 }}>
+      <div style={{ position: "fixed", bottom: 0, left: 0, width: "100%", background: "var(--nav-bg)", borderTop: "1px solid var(--nav-border)", backdropFilter: "blur(10px)", zIndex: 1000 }}>
         <div ref={scrollRef} className="fusion-bottom-nav-container">
           <Link href="/admin" className="fusion-nav-item">
             <span className="fusion-nav-icon" style={{color: "var(--text-muted)", transition: "all 0.3s ease-in-out"}}>
