@@ -1646,7 +1646,7 @@ export default function DevotionPage() {
                             border: "1px solid rgba(255, 234, 0, 0.25)",
                             borderRadius: "8px",
                             padding: "6px 14px",
-                            color: "var(--neon-yellow)",
+                            color: "var(--neon-gold)",
                             fontSize: "0.8rem",
                             fontFamily: "var(--font-outfit)",
                             lineHeight: "1.4",
@@ -1728,7 +1728,7 @@ export default function DevotionPage() {
                             border: "1px solid rgba(255, 234, 0, 0.25)",
                             borderRadius: "8px",
                             padding: "6px 14px",
-                            color: "var(--neon-yellow)",
+                            color: "var(--neon-gold)",
                             fontSize: "0.8rem",
                             fontFamily: "var(--font-outfit)",
                             lineHeight: "1.4",
@@ -1931,24 +1931,24 @@ export default function DevotionPage() {
                 background: isSaved 
                   ? "rgba(0, 255, 128, 0.2)" 
                   : !hasContent 
-                    ? "rgba(255, 255, 255, 0.08)" 
+                    ? "var(--surface-elevated, rgba(255, 255, 255, 0.08))" 
                     : "var(--neon-yellow)",
                 color: isSaved 
                   ? "#00FF80" 
                   : !hasContent 
-                    ? "rgba(255, 255, 255, 0.3)" 
+                    ? "var(--text-muted)" 
                     : "black",
                 border: isSaved 
                   ? "1px solid #00FF80" 
                   : !hasContent 
-                    ? "1px solid rgba(255, 255, 255, 0.1)" 
+                    ? "1px solid var(--border-subtle, rgba(255, 255, 255, 0.14))" 
                     : "none",
                 borderRadius: "8px",
                 cursor: (isSaving || !hasContent) ? "not-allowed" : "pointer",
                 fontFamily: "var(--font-outfit)",
                 fontWeight: "bold",
                 fontSize: "1rem",
-                opacity: (isSaving || !hasContent) ? 0.6 : 1,
+                opacity: (isSaving || !hasContent) ? 0.78 : 1,
                 transition: "all 0.2s"
               }}
             >

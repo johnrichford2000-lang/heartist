@@ -1562,11 +1562,45 @@ html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *):not([sty
   color: #18181b !important;
 }
 
+html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="color: rgba(255, 255, 255, 0.3)"],
+html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="color: rgba(255, 255, 255, 0.35)"],
+html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="color: rgba(255, 255, 255, 0.4)"],
+html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="color: rgba(255, 255, 255, 0.45)"],
 html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="color: rgba(255, 255, 255, 0.5)"],
 html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="color: rgba(255, 255, 255, 0.6)"],
 html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="color: rgba(255, 255, 255, 0.7)"],
 html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="color: rgba(255, 255, 255, 0.8)"] {
   color: #52525b !important;
+}
+
+/* Crisp Emerald Green in Light Mode (replaces glaring neon #00FF80 on white surfaces) */
+html[data-theme="light"] [style*="color: rgb(0, 255, 128)"],
+html[data-theme="light"] [style*="color: #00FF80"],
+html[data-theme="light"] [style*="color: #00ff80"] {
+  color: #15803d !important;
+}
+
+html[data-theme="light"] [style*="border: 1px solid rgb(0, 255, 128)"],
+html[data-theme="light"] [style*="border: 1px solid #00FF80"] {
+  border-color: #16a34a !important;
+}
+
+/* Clean Devotion Streak Banner & Monthly Devotions Card in Light Mode */
+html[data-theme="light"] .devotion-streak-banner {
+  background: #ffffff !important;
+  border: 1px solid rgba(201, 166, 0, 0.28) !important;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06) !important;
+}
+
+html[data-theme="light"] .devotion-monthly-card {
+  background: rgba(24, 24, 27, 0.04) !important;
+  border: 1px solid rgba(24, 24, 27, 0.1) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="light"] .devotion-heart-wrapper {
+  background: rgba(24, 24, 27, 0.05) !important;
+  border-color: rgba(24, 24, 27, 0.14) !important;
 }
 
 html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="color: rgba(255, 255, 255, 0.85)"],
