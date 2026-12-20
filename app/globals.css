@@ -1579,5 +1579,250 @@ html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="
   color: #18181b !important;
 }
 
+/* =========================================================
+   MODERN TAB BULLETIN ANNOUNCEMENTS (HOME PAGE)
+   ========================================================= */
+
+.ann-bulletin-shell {
+  width: 100%;
+  max-width: 800px;
+  margin: 0 auto 40px auto;
+  padding: clamp(16px, 3.5vw, 24px);
+  border-radius: 18px;
+  background: rgba(18, 18, 22, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(12px);
+  box-sizing: border-box;
+  transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.ann-bulletin-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ann-tab-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+  padding: 2px 0;
+}
+
+.ann-tab-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.ann-tab-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-family: var(--font-outfit), sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-muted);
+  transition: all 0.2s ease;
+}
+
+.ann-tab-pill:hover {
+  border-color: rgba(255, 234, 0, 0.45);
+  color: var(--text-main);
+}
+
+.ann-tab-pill[data-active="true"] {
+  background: rgba(255, 234, 0, 0.16);
+  border-color: var(--neon-yellow);
+  color: var(--neon-yellow);
+  box-shadow: 0 0 12px rgba(255, 234, 0, 0.18);
+}
+
+.ann-tab-count {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-main);
+}
+
+.ann-tab-pill[data-active="true"] .ann-tab-count {
+  background: var(--neon-yellow);
+  color: #111111;
+}
+
+.ann-bulletin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ann-bulletin-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 15px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-left-width: 4px;
+  text-align: left;
+  transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ann-bulletin-card[data-clickable="true"] {
+  cursor: pointer;
+}
+
+.ann-bulletin-card[data-clickable="true"]:hover {
+  transform: translateY(-2px);
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+
+.ann-bulletin-card[data-variant="green"] {
+  border-left-color: #22c55e;
+  background: linear-gradient(90deg, rgba(34, 197, 94, 0.1) 0%, rgba(255, 255, 255, 0.03) 45%);
+}
+
+.ann-bulletin-card[data-variant="yellow"] {
+  border-left-color: #facc15;
+  background: linear-gradient(90deg, rgba(255, 234, 0, 0.1) 0%, rgba(255, 255, 255, 0.03) 45%);
+}
+
+.ann-bulletin-card[data-variant="pink"] {
+  border-left-color: #ff3366;
+  background: linear-gradient(90deg, rgba(255, 51, 102, 0.1) 0%, rgba(255, 255, 255, 0.03) 45%);
+}
+
+.ann-bulletin-card[data-variant="update"] {
+  border-left-color: rgba(255, 234, 0, 0.55);
+}
+
+.ann-tag-green { color: #4ade80; }
+.ann-tag-yellow { color: #ffea00; }
+.ann-tag-pink { color: #ff4d7d; }
+.ann-tag-update { color: #e4e4e7; }
+
+.ann-expand-btn {
+  margin-top: 12px;
+  width: 100%;
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--neon-yellow);
+  font-family: var(--font-outfit), sans-serif;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.ann-expand-btn:hover {
+  background: rgba(255, 234, 0, 0.1);
+  border-color: var(--neon-yellow);
+}
+
+/* Light Mode polish for Tab Bulletin */
+html[data-theme="light"] .ann-bulletin-shell {
+  background: #ffffff;
+  border: 1px solid rgba(201, 166, 0, 0.26);
+  box-shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
+}
+
+html[data-theme="light"] .ann-bulletin-header {
+  border-bottom-color: rgba(24, 24, 27, 0.08);
+}
+
+html[data-theme="light"] .ann-tab-pill {
+  border-color: rgba(24, 24, 27, 0.12);
+  background: rgba(24, 24, 27, 0.04);
+  color: #52525b;
+}
+
+html[data-theme="light"] .ann-tab-pill:hover {
+  border-color: #cca800;
+  color: #18181b;
+}
+
+html[data-theme="light"] .ann-tab-pill[data-active="true"] {
+  background: #ffda03;
+  border-color: #cca800;
+  color: #111111;
+  box-shadow: 0 2px 10px rgba(201, 166, 0, 0.25);
+}
+
+html[data-theme="light"] .ann-tab-count {
+  background: rgba(24, 24, 27, 0.08);
+  color: #18181b;
+}
+
+html[data-theme="light"] .ann-tab-pill[data-active="true"] .ann-tab-count {
+  background: rgba(17, 17, 17, 0.14);
+  color: #111111;
+}
+
+html[data-theme="light"] .ann-bulletin-card {
+  background: #fafafa;
+  border-color: rgba(24, 24, 27, 0.09);
+}
+
+html[data-theme="light"] .ann-bulletin-card[data-clickable="true"]:hover {
+  background: #ffffff;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="light"] .ann-bulletin-card[data-variant="green"] {
+  border-left-color: #16a34a;
+  background: linear-gradient(90deg, rgba(22, 163, 74, 0.07) 0%, #fafafa 40%);
+}
+
+html[data-theme="light"] .ann-bulletin-card[data-variant="yellow"] {
+  border-left-color: #eab308;
+  background: linear-gradient(90deg, rgba(250, 204, 21, 0.12) 0%, #fafafa 40%);
+}
+
+html[data-theme="light"] .ann-bulletin-card[data-variant="pink"] {
+  border-left-color: #e11d48;
+  background: linear-gradient(90deg, rgba(225, 29, 72, 0.07) 0%, #fafafa 40%);
+}
+
+html[data-theme="light"] .ann-bulletin-card[data-variant="update"] {
+  border-left-color: #cca800;
+}
+
+html[data-theme="light"] .ann-tag-green { color: #15803d; }
+html[data-theme="light"] .ann-tag-yellow { color: #9a7d00; }
+html[data-theme="light"] .ann-tag-pink { color: #be123c; }
+html[data-theme="light"] .ann-tag-update { color: #52525b; }
+
+html[data-theme="light"] .ann-expand-btn {
+  border-color: rgba(201, 166, 0, 0.3);
+  background: rgba(250, 204, 21, 0.08);
+  color: #8f7600;
+}
+
+html[data-theme="light"] .ann-expand-btn:hover {
+  background: rgba(250, 204, 21, 0.18);
+  border-color: #cca800;
+}
+
 
 
