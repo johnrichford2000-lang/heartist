@@ -21,7 +21,12 @@ function applyThemeToDocument(mode: ThemeMode) {
   meta.content = mode;
 }
 
-export default function ThemeToggle() {
+interface ThemeToggleProps {
+  inline?: boolean;
+  showLabel?: boolean;
+}
+
+export default function ThemeToggle({ inline = false, showLabel = false }: ThemeToggleProps) {
   const pathname = usePathname();
   const [theme, setTheme] = useState<ThemeMode>("dark");
   const [mounted, setMounted] = useState(false);
@@ -145,15 +150,17 @@ export default function ThemeToggle() {
     pathname === "/fusion/memories" ||
     pathname === "/fusion/playlist";
 
-  const positionStyle: React.CSSProperties = isLoginPage
-    ? { top: "23px", right: "18px" }
-    : hasTopLeftBackButton
-      ? { top: "23px", left: "72px" }
-      : { top: "23px", left: "16px" };
+  const positionStyle: React.CSSProperties | undefined = inline
+    ? undefined
+    : isLoginPage
+      ? { top: "23px", right: "18px" }
+      : hasTopLeftBackButton
+        ? { top: "23px", left: "72px" }
+        : { top: "23px", left: "16px" };
 
   const isLight = mounted && theme === "light";
 
-  return (
+  const pillButton = (
     <button
       type="button"
       role="switch"
@@ -161,7 +168,7 @@ export default function ThemeToggle() {
       aria-label={isLight ? "Switch to dark mode" : "Switch to light mode"}
       title={isLight ? "Light Mode — Switch to Dark" : "Dark Mode — Switch to Light"}
       onClick={handleToggle}
-      className="theme-toggle-f1"
+      className={inline ? "theme-toggle-f1 theme-toggle-f1-inline" : "theme-toggle-f1"}
       data-theme-state={isLight ? "light" : "dark"}
       style={positionStyle}
     >
@@ -241,4 +248,32 @@ export default function ThemeToggle() {
       </span>
     </button>
   );
+
+  if (inline && showLabel) {
+    return (
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          width: "100%",
+          gap: "12px",
+        }}
+      >
+        <span
+          style={{
+            fontFamily: "var(--font-outfit)",
+            fontSize: "0.95rem",
+            fontWeight: 700,
+            color: "var(--text-main)",
+          }}
+        >
+          {isLight ? "Light Mode" : "Dark Mode"}
+        </span>
+        {pillButton}
+      </div>
+    );
+  }
+
+  return pillButton;
 }

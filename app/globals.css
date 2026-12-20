@@ -1111,8 +1111,14 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   align-items: center;
   cursor: pointer;
   outline: none;
+  flex-shrink: 0;
   -webkit-tap-highlight-color: transparent;
   transition: background 0.5s ease, box-shadow 0.5s ease, border-color 0.5s ease, transform 0.18s ease;
+}
+
+.theme-toggle-f1-inline {
+  position: relative;
+  z-index: 1;
 }
 
 .theme-toggle-f1:active {

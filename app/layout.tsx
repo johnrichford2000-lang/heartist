@@ -19,7 +19,6 @@ export const outfit = Outfit({
 });
 
 import HamburgerMenu from "@/components/HamburgerMenu";
-import ThemeToggle from "@/components/ThemeToggle";
 import GlobalBottomNav from "@/components/GlobalBottomNav";
 import AdminBottomNav from "@/components/AdminBottomNav";
 import NotificationListener from "@/components/NotificationListener";
@@ -54,7 +53,6 @@ export default function RootLayout({
         <NotificationListener />
         <SystemSettingsListener />
         <BlockEnforcer />
-        <ThemeToggle />
         <HamburgerMenu />
         {children}
         <GlobalBottomNav />

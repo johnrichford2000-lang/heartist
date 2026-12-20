@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import HeartistLogo from "./HeartistLogo";
+import ThemeToggle from "./ThemeToggle";
 import { supabase } from "@/lib/supabase";
 import { formatCapitalizedName, formatFullName } from "@/utils/formatName";
 import BadgeIcon, { BadgePill, getBadgeDefinition } from "@/components/BadgeIcon";
@@ -360,6 +361,15 @@ export default function HamburgerMenu() {
         )}
         
         <nav className="sidebar-nav">
+          <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "2px" }}>
+            <div style={{ flex: 1, height: "1px", background: "var(--border-subtle)" }}></div>
+            <div style={{ fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "1px", color: "var(--text-muted)" }}>Theme</div>
+            <div style={{ flex: 1, height: "1px", background: "var(--border-subtle)" }}></div>
+          </div>
+          <div style={{ padding: "2px 0 8px 0" }}>
+            <ThemeToggle inline showLabel />
+          </div>
+
           {isAdmin ? (
             <>
               <Link href="/admin" onClick={() => setIsOpen(false)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
