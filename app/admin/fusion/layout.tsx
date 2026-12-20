@@ -56,56 +56,58 @@ export default function AdminFusionLayout({ children }: { children: React.ReactN
       `}} />
       {children}
       
-      {/* Primary Bottom Navigation Bar for Admin Fusion Modules */}
-      {/* Primary Bottom Navigation Bar for Admin Fusion Modules - Smart Auto-Fit */}
-      <div style={{ position: "fixed", bottom: 0, left: 0, width: "100%", background: "var(--nav-bg)", borderTop: "1px solid var(--nav-border)", backdropFilter: "blur(10px)", zIndex: 1000 }}>
+      {/* Primary Bottom Navigation Bar for Admin Fusion Modules - Green Theme with Main Divider */}
+      <div className="fusion-nav-bar">
         <div ref={scrollRef} className="fusion-bottom-nav-container">
-          <Link href="/admin" className="fusion-nav-item">
-            <span className="fusion-nav-icon" style={{color: "var(--text-muted)", transition: "all 0.3s ease-in-out"}}>
+          <Link href="/admin" className="fusion-nav-item fusion-nav-main">
+            <span className="fusion-nav-icon">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
                 <circle cx="12" cy="12" r="3" />
               </svg>
             </span>
-            <span className="fusion-nav-label" style={{ color: "var(--text-muted)", transition: "all 0.3s ease-in-out" }}>Main</span>
+            <span className="fusion-nav-label">Main</span>
           </Link>
-          <Link href="/admin/fusion" className="fusion-nav-item">
-            <span className="fusion-nav-icon" style={{color: pathname === "/admin/fusion" ? "var(--neon-yellow)" : "var(--text-muted)", filter: pathname === "/admin/fusion" ? "drop-shadow(0 0 5px var(--neon-yellow-glow))" : "none", transition: "all 0.3s ease-in-out"}}>
+
+          <div className="fusion-nav-divider" aria-hidden="true" />
+
+          <Link href="/admin/fusion" data-active={pathname === "/admin/fusion" ? "true" : "false"} className="fusion-nav-item fusion-nav-green">
+            <span className="fusion-nav-icon">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
                 <polyline points="9 22 9 12 15 12 15 22"/>
               </svg>
             </span>
-            <span className={pathname === "/admin/fusion" ? "fusion-nav-label glow-text-yellow" : "fusion-nav-label"} style={{ color: pathname === "/admin/fusion" ? "var(--neon-yellow)" : "var(--text-muted)", transition: "all 0.3s ease-in-out" }}>Home</span>
+            <span className="fusion-nav-label">Home</span>
           </Link>
-          <Link href="/admin/fusion/exhibit" className="fusion-nav-item">
-            <span className="fusion-nav-icon" style={{color: pathname.startsWith("/admin/fusion/exhibit") ? "var(--neon-white)" : "var(--text-muted)", filter: pathname.startsWith("/admin/fusion/exhibit") ? "drop-shadow(0 0 5px rgba(255,255,255,0.8))" : "none", transition: "all 0.3s ease-in-out"}}>
+          <Link href="/admin/fusion/exhibit" data-active={pathname.startsWith("/admin/fusion/exhibit") ? "true" : "false"} className="fusion-nav-item fusion-nav-green">
+            <span className="fusion-nav-icon">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
                 <circle cx="12" cy="13" r="4"/>
               </svg>
             </span>
-            <span className={pathname.startsWith("/admin/fusion/exhibit") ? "fusion-nav-label glow-text-white" : "fusion-nav-label"} style={{color: pathname.startsWith("/admin/fusion/exhibit") ? "var(--neon-white)" : "var(--text-muted)", transition: "all 0.3s ease-in-out"}}>Exhibit</span>
+            <span className="fusion-nav-label">Exhibit</span>
           </Link>
-          <Link href="/admin/fusion/blueprint" className="fusion-nav-item">
-            <span className="fusion-nav-icon" style={{color: pathname.startsWith("/admin/fusion/blueprint") ? "var(--neon-yellow)" : "var(--text-muted)", filter: pathname.startsWith("/admin/fusion/blueprint") ? "drop-shadow(0 0 5px var(--neon-yellow-glow))" : "none", transition: "all 0.3s ease-in-out"}}>
+          <Link href="/admin/fusion/blueprint" data-active={pathname.startsWith("/admin/fusion/blueprint") ? "true" : "false"} className="fusion-nav-item fusion-nav-green">
+            <span className="fusion-nav-icon">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/>
                 <line x1="9" y1="3" x2="9" y2="18"/>
                 <line x1="15" y1="6" x2="15" y2="21"/>
               </svg>
             </span>
-            <span className={pathname.startsWith("/admin/fusion/blueprint") ? "fusion-nav-label glow-text-yellow" : "fusion-nav-label"} style={{color: pathname.startsWith("/admin/fusion/blueprint") ? "var(--neon-yellow)" : "var(--text-muted)", transition: "all 0.3s ease-in-out"}}>Blueprint</span>
+            <span className="fusion-nav-label">Blueprint</span>
           </Link>
-          <Link href="/admin/fusion/playlist" className="fusion-nav-item">
-            <span className="fusion-nav-icon" style={{color: pathname.startsWith("/admin/fusion/playlist") ? "var(--neon-yellow)" : "var(--text-muted)", filter: pathname.startsWith("/admin/fusion/playlist") ? "drop-shadow(0 0 5px var(--neon-yellow-glow))" : "none", transition: "all 0.3s ease-in-out"}}>
+          <Link href="/admin/fusion/playlist" data-active={pathname.startsWith("/admin/fusion/playlist") ? "true" : "false"} className="fusion-nav-item fusion-nav-green">
+            <span className="fusion-nav-icon">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M9 18V5l12-2v13"/>
                 <circle cx="6" cy="18" r="3"/>
                 <circle cx="18" cy="16" r="3"/>
               </svg>
             </span>
-            <span className={pathname.startsWith("/admin/fusion/playlist") ? "fusion-nav-label glow-text-yellow" : "fusion-nav-label"} style={{color: pathname.startsWith("/admin/fusion/playlist") ? "var(--neon-yellow)" : "var(--text-muted)", transition: "all 0.3s ease-in-out"}}>Playlist</span>
+            <span className="fusion-nav-label">Playlist</span>
           </Link>
         </div>
       </div>
