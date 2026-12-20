@@ -1395,34 +1395,41 @@ export default function DevotionPage() {
             </span>
           </div>
 
-          {/* Devotion Method Dropdown */}
+          {/* Devotion Method Responsive Pill Grid (3x2 on CP -> 6x1 on Tablet/PC) */}
           <div style={{ marginBottom: "20px" }}>
-            <label style={{ display: "block", color: "var(--neon-white)", fontSize: "0.85rem", fontFamily: "var(--font-outfit)", fontWeight: "bold", marginBottom: "8px" }}>
-              Devotion Method
-            </label>
-            
-            <CustomDropdown
-              options={DEVOTION_METHODS.map(m => ({ 
-                value: m.value, 
-                label: m.label,
-                renderLabel: (
-                  <span>
-                    <strong style={{ color: "var(--neon-yellow)", fontWeight: "bold", marginRight: "6px" }}>
-                      {m.name}
-                    </strong>
-                    <span style={{ color: "rgba(255,255,255,0.85)" }}>
-                      {m.details}
-                    </span>
-                  </span>
-                )
-              }))}
-              value={selectedMethod}
-              onChange={handleMethodChange}
-            />
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px", gap: "8px" }}>
+              <label style={{ color: "var(--neon-white)", fontSize: "0.85rem", fontFamily: "var(--font-outfit)", fontWeight: "bold", margin: 0 }}>
+                Devotion Method
+              </label>
+              <span style={{ fontSize: "0.78rem", color: "var(--neon-gold)", fontFamily: "var(--font-outfit)", fontWeight: 600 }}>
+                {activeMethodObj.badgeLabel}
+              </span>
+            </div>
 
-            <p style={{ color: "var(--text-muted)", fontSize: "0.8rem", marginTop: "6px", fontFamily: "var(--font-outfit)" }}>
-              <strong style={{ color: "var(--neon-yellow)" }}>{activeMethodObj.name}:</strong> {activeMethodObj.description}
-            </p>
+            <div className="devotion-method-grid" role="radiogroup" aria-label="Devotion Method">
+              {DEVOTION_METHODS.map((m) => {
+                const isSelected = selectedMethod === m.value;
+                return (
+                  <button
+                    key={m.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    data-active={isSelected ? "true" : "false"}
+                    className="devotion-method-pill"
+                    onClick={() => handleMethodChange(m.value)}
+                  >
+                    {m.badgeLabel}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="devotion-method-guide">
+              <strong style={{ color: "var(--neon-yellow)" }}>{activeMethodObj.badgeLabel}</strong>
+              {" — "}
+              <span>{activeMethodObj.description}</span>
+            </div>
           </div>
 
           {/* Title Field */}
