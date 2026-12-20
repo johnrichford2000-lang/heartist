@@ -3,6 +3,8 @@
   accent-color: #ffea00;
 
   --bg-dark: #0a0a0a;
+  --bg-main: #111114;
+  --bg-color: #111114;
   --bg-card: rgba(20, 20, 20, 0.8);
   --card-bg: rgba(20, 20, 20, 0.85);
   --nav-bg: rgba(10, 10, 10, 0.95);
@@ -36,38 +38,40 @@
 :root:has(> head > meta[name="color-scheme"][content="light"]),
 html[data-theme="light"] {
   color-scheme: light;
-  accent-color: #d97706;
+  accent-color: #c9a600;
 
   --bg-dark: #f4f5f7;
+  --bg-main: #ffffff;
+  --bg-color: #ffffff;
   --bg-card: #ffffff;
   --card-bg: #ffffff;
   --nav-bg: rgba(255, 255, 255, 0.96);
-  --nav-border: rgba(180, 116, 0, 0.28);
+  --nav-border: rgba(201, 166, 0, 0.34);
   --admin-nav-bg: rgba(255, 250, 251, 0.96);
   --admin-nav-border: rgba(225, 29, 72, 0.28);
   --logo-bar-color: #18181b;
-  --logo-accent-color: #f5b800;
+  --logo-accent-color: #f5ce00;
   --border-subtle: rgba(24, 24, 27, 0.12);
   --surface-elevated: rgba(24, 24, 27, 0.04);
 
   --text-main: #18181b;
   --text-muted: #52525b;
 
-  /* High-contrast Heartist Gold/Yellow tones for Light Mode */
-  --neon-yellow: #b47400;
-  --neon-yellow-glow: rgba(217, 155, 0, 0.22);
+  /* True Heartist Yellow/Gold tones (Hue ~50deg, zero orange shift) */
+  --neon-yellow: #c4a000;
+  --neon-yellow-glow: rgba(234, 200, 0, 0.24);
 
-  --neon-gold: #854d0e;
-  --neon-gold-glow: rgba(133, 77, 14, 0.18);
+  --neon-gold: #8f7600;
+  --neon-gold-glow: rgba(163, 134, 0, 0.2);
 
   --neon-white: #18181b;
   --neon-white-glow: rgba(0, 0, 0, 0.08);
 
-  /* Official Heartist Colors (Calibrated for crisp readability on light surfaces) */
-  --lemon-yellow: #9a6200;
-  --canary-yellow: #7c5200;
-  --amber-yellow: #9a5500;
-  --sunflower-yellow: #b86e00;
+  /* Official Heartist Colors (Pure yellow-gold calibrated for readability, NOT orange) */
+  --lemon-yellow: #a38600;
+  --canary-yellow: #7d6700;
+  --amber-yellow: #997e00;
+  --sunflower-yellow: #cca800;
 }
 
 html, body {
@@ -1288,14 +1292,14 @@ html[data-theme="light"],
 html[data-theme="light"] body {
   background-color: #f4f5f7;
   background-image:
-    radial-gradient(circle at 88% 0%, rgba(255, 218, 3, 0.1) 0%, transparent 40%),
-    radial-gradient(circle at 0% 100%, rgba(255, 191, 0, 0.07) 0%, transparent 40%);
+    radial-gradient(circle at 88% 0%, rgba(255, 234, 0, 0.09) 0%, transparent 40%),
+    radial-gradient(circle at 0% 100%, rgba(255, 234, 0, 0.06) 0%, transparent 40%);
   color: var(--text-main);
 }
 
 html[data-theme="light"] .glow-text-yellow {
-  color: #b86e00;
-  text-shadow: 0 2px 10px rgba(234, 179, 8, 0.24);
+  color: #cca800;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.12), 0 2px 10px rgba(250, 204, 21, 0.24);
 }
 
 html[data-theme="light"] .glow-text-white {
@@ -1303,32 +1307,51 @@ html[data-theme="light"] .glow-text-white {
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
 }
 
+/* Keep SVG heart & icon fills true bright Heartist Yellow (not orange) */
+html[data-theme="light"] svg[fill="var(--neon-yellow)"] {
+  fill: #facc15;
+  stroke: #b59400;
+}
+
 html[data-theme="light"] .card {
   background-color: #ffffff;
-  border: 1px solid rgba(180, 116, 0, 0.22);
+  border: 1px solid rgba(201, 166, 0, 0.26);
   box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
   color: #18181b;
 }
 
 html[data-theme="light"] .card:hover,
 html[data-theme="light"] .card:focus-within {
-  border-color: #d97706;
-  box-shadow: 0 8px 28px rgba(217, 155, 0, 0.22);
+  border-color: #cca800;
+  box-shadow: 0 8px 28px rgba(234, 200, 0, 0.24);
 }
 
-/* Keep solid yellow CTA buttons vibrant & crisp in Light Mode */
+/* Keep solid yellow CTA buttons vibrant Heartist Yellow & crisp black text */
 html[data-theme="light"] [style*="background: var(--neon-yellow)"],
 html[data-theme="light"] [style*="background-color: var(--neon-yellow)"] {
   background: #ffda03 !important;
   color: #111111 !important;
-  box-shadow: 0 3px 12px rgba(202, 138, 4, 0.32);
+  box-shadow: 0 3px 12px rgba(201, 166, 0, 0.3);
+}
+
+/* Keep photo heart reaction pills crisp & readable over both light and dark photos */
+html[data-theme="light"] [style*="rgba(255, 234, 0, 0.25)"] {
+  background: rgba(18, 18, 22, 0.84) !important;
+  color: #ffea00 !important;
+  border-color: #ffea00 !important;
+  text-shadow: none !important;
+}
+
+html[data-theme="light"] [style*="rgba(255, 234, 0, 0.25)"] svg[fill="var(--neon-yellow)"] {
+  fill: #ffea00 !important;
+  stroke: #ffea00 !important;
 }
 
 /* Crisp elevated white surface for yellow-tinted dark-mode cards (e.g. Daily Devotion, Announcements) */
 html[data-theme="light"] [style*="background: rgba(255, 234, 0, 0.05)"],
 html[data-theme="light"] [style*="background: rgba(255, 234, 0, 0.08)"] {
   background: #ffffff !important;
-  box-shadow: 0 6px 24px rgba(15, 23, 42, 0.07), 0 0 0 1px rgba(217, 155, 0, 0.16) !important;
+  box-shadow: 0 6px 24px rgba(15, 23, 42, 0.07), 0 0 0 1px rgba(201, 166, 0, 0.22) !important;
 }
 
 html[data-theme="light"] .hamburger-btn span {
@@ -1338,13 +1361,13 @@ html[data-theme="light"] .hamburger-btn span {
 
 html[data-theme="light"] .hamburger-btn.open span:nth-child(1),
 html[data-theme="light"] .hamburger-btn.open span:nth-child(3) {
-  background-color: #b87d00;
-  box-shadow: 0 0 6px rgba(217, 155, 0, 0.35);
+  background-color: #c4a000;
+  box-shadow: 0 0 6px rgba(234, 200, 0, 0.35);
 }
 
 html[data-theme="light"] .sidebar {
-  background-color: rgba(255, 253, 247, 0.97);
-  border-left: 1px solid rgba(184, 125, 0, 0.3);
+  background-color: rgba(255, 255, 255, 0.98);
+  border-left: 1px solid rgba(201, 166, 0, 0.32);
   box-shadow: -8px 0 28px rgba(24, 24, 27, 0.12);
   color: #18181b;
 }
@@ -1359,42 +1382,42 @@ html[data-theme="light"] .sidebar-nav a {
 }
 
 html[data-theme="light"] .sidebar-nav a:hover {
-  color: #b87d00;
+  color: #b59400;
   text-shadow: none;
 }
 
 html[data-theme="light"] .sidebar-backdrop {
-  background: rgba(24, 24, 27, 0.32);
+  background: rgba(24, 24, 27, 0.35);
 }
 
 html[data-theme="light"] .thumb-zone {
-  background: rgba(255, 253, 247, 0.96);
-  border-top: 1px solid rgba(184, 125, 0, 0.25);
+  background: rgba(255, 255, 255, 0.96);
+  border-top: 1px solid rgba(201, 166, 0, 0.28);
 }
 
 html[data-theme="light"] .ios-widget {
-  background: rgba(255, 255, 255, 0.88);
-  border: 1px solid rgba(184, 125, 0, 0.2);
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(201, 166, 0, 0.24);
   color: #18181b;
   box-shadow: 0 4px 16px rgba(24, 24, 27, 0.06);
 }
 
 html[data-theme="light"] .countdown-box {
-  background: rgba(255, 218, 3, 0.14);
-  border-color: #d97706;
-  box-shadow: inset 0 0 18px rgba(255, 218, 3, 0.16);
+  background: rgba(255, 234, 0, 0.12);
+  border-color: #cca800;
+  box-shadow: inset 0 0 18px rgba(255, 234, 0, 0.14);
 }
 
 html[data-theme="light"] .quote-card,
 html[data-theme="light"] .branch-card {
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(184, 125, 0, 0.18);
+  background: #ffffff;
+  border: 1px solid rgba(201, 166, 0, 0.22);
   box-shadow: 0 4px 18px rgba(24, 24, 27, 0.06);
 }
 
 html[data-theme="light"] .chat-bubble {
   background: rgba(24, 24, 27, 0.04);
-  border-left-color: #b87d00;
+  border-left-color: #c4a000;
 }
 
 html[data-theme="light"] .masonry-item,
@@ -1403,8 +1426,8 @@ html[data-theme="light"] .peek-img {
 }
 
 html[data-theme="light"] .unified-journal-box {
-  background: rgba(255, 255, 255, 0.95);
-  border: 1px solid rgba(184, 125, 0, 0.28);
+  background: #ffffff;
+  border: 1px solid rgba(201, 166, 0, 0.32);
   box-shadow: inset 0 1px 3px rgba(24, 24, 27, 0.06);
 }
 
@@ -1414,7 +1437,7 @@ html[data-theme="light"] .seamless-devotion-input {
 
 html[data-theme="light"] .heartist-spinner {
   border-color: rgba(24, 24, 27, 0.15);
-  border-top-color: #b87d00;
+  border-top-color: #c4a000;
 }
 
 html[data-theme="light"] .custom-scrollbar {
@@ -1436,7 +1459,7 @@ html[data-theme="light"] select {
 html[data-theme="light"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.seamless-devotion-input),
 html[data-theme="light"] textarea:not(.seamless-devotion-input),
 html[data-theme="light"] select {
-  background-color: rgba(255, 255, 255, 0.92) !important;
+  background-color: #ffffff !important;
   border-color: rgba(24, 24, 27, 0.18) !important;
 }
 
@@ -1445,24 +1468,25 @@ html[data-theme="light"] textarea::placeholder {
   color: #71717a !important;
 }
 
-/* Adapt hardcoded translucent dark panels & back buttons in Light Mode */
+/* Adapt hardcoded dark modals, dropdowns, panels & back buttons (DOM-serialized rgb/rgba) */
 html[data-theme="light"] [style*="rgba(10, 10, 10, 0.75)"],
+html[data-theme="light"] [style*="rgba(10, 10, 10, 0.85)"],
 html[data-theme="light"] [style*="rgba(10, 10, 10, 0.95)"],
 html[data-theme="light"] [style*="rgba(15, 15, 15"],
+html[data-theme="light"] [style*="rgba(18, 18, 20"],
 html[data-theme="light"] [style*="rgba(20, 20, 20"] {
-  background: rgba(255, 255, 255, 0.94) !important;
-  box-shadow: 0 4px 16px rgba(24, 24, 27, 0.08);
+  background: rgba(255, 255, 255, 0.97) !important;
+  box-shadow: 0 4px 18px rgba(24, 24, 27, 0.1);
 }
 
+html[data-theme="light"] [style*="rgba(0, 0, 0, 0.2)"],
 html[data-theme="light"] [style*="rgba(0, 0, 0, 0.3)"],
+html[data-theme="light"] [style*="rgba(0, 0, 0, 0.35)"],
 html[data-theme="light"] [style*="rgba(0, 0, 0, 0.4)"],
+html[data-theme="light"] [style*="rgba(0, 0, 0, 0.45)"],
 html[data-theme="light"] [style*="rgba(0, 0, 0, 0.5)"],
-html[data-theme="light"] [style*="rgba(0, 0, 0, 0.6)"],
-html[data-theme="light"] [style*="rgba(0,0,0,0.3)"],
-html[data-theme="light"] [style*="rgba(0,0,0,0.4)"],
-html[data-theme="light"] [style*="rgba(0,0,0,0.5)"],
-html[data-theme="light"] [style*="rgba(0,0,0,0.6)"] {
-  background: rgba(255, 255, 255, 0.88) !important;
+html[data-theme="light"] [style*="rgba(0, 0, 0, 0.6)"] {
+  background: rgba(255, 255, 255, 0.92) !important;
   border-color: rgba(24, 24, 27, 0.14) !important;
 }
 
@@ -1470,6 +1494,7 @@ html[data-theme="light"] [style*="rgba(255, 255, 255, 0.02)"],
 html[data-theme="light"] [style*="rgba(255, 255, 255, 0.03)"],
 html[data-theme="light"] [style*="rgba(255, 255, 255, 0.04)"],
 html[data-theme="light"] [style*="rgba(255, 255, 255, 0.05)"],
+html[data-theme="light"] [style*="rgba(255, 255, 255, 0.06)"],
 html[data-theme="light"] [style*="rgba(255, 255, 255, 0.08)"],
 html[data-theme="light"] [style*="rgba(255, 255, 255, 0.1)"],
 html[data-theme="light"] [style*="rgba(255, 255, 255, 0.12)"],
@@ -1478,22 +1503,51 @@ html[data-theme="light"] [style*="rgba(255, 255, 255, 0.2)"] {
   border-color: rgba(24, 24, 27, 0.14) !important;
 }
 
-html[data-theme="light"] .card[style*="rgba(255, 255, 255, 0.08)"],
-html[data-theme="light"] .card[style*="rgba(255, 255, 255, 0.02)"] {
-  background: rgba(255, 255, 255, 0.94) !important;
+/* Give subtle light surface to inner rows/chips that used translucent white on dark modals */
+html[data-theme="light"] :not(.card):not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="background: rgba(255, 255, 255, 0.03)"],
+html[data-theme="light"] :not(.card):not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="background: rgba(255, 255, 255, 0.04)"],
+html[data-theme="light"] :not(.card):not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="background: rgba(255, 255, 255, 0.05)"],
+html[data-theme="light"] :not(.card):not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="background: rgba(255, 255, 255, 0.06)"],
+html[data-theme="light"] :not(.card):not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="background: rgba(255, 255, 255, 0.08)"],
+html[data-theme="light"] :not(.card):not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="background: rgba(255, 255, 255, 0.1)"] {
+  background: rgba(24, 24, 27, 0.05) !important;
 }
 
-html[data-theme="light"] [style*="background: rgb(17, 17, 21)"],
-html[data-theme="light"] [style*="background: #111115"],
-html[data-theme="light"] [style*="background: #111"],
-html[data-theme="light"] [style*="background: #0a0a0a"] {
+html[data-theme="light"] .card[style*="rgba(255, 255, 255, 0.08)"],
+html[data-theme="light"] .card[style*="rgba(255, 255, 255, 0.02)"] {
   background: #ffffff !important;
 }
 
-/* Adapt hardcoded white text on non-colored surfaces in Light Mode */
+html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="background: rgb(5, 5, 5)"],
+html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="background: rgb(8, 8, 8)"],
+html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="background: rgb(10, 10, 10)"],
+html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="background: rgb(17, 17, 17)"],
+html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="background: rgb(17, 17, 21)"],
+html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="background: rgb(18, 18, 18)"],
+html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="background: rgb(20, 20, 20)"],
+html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="background: rgb(34, 34, 34)"],
+html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="background: rgb(51, 51, 51)"],
+html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="background-color: rgb(17, 17, 17)"],
+html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="background-color: rgb(18, 18, 18)"],
+html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="background-color: rgb(20, 20, 20)"],
+html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="background: #111115"],
+html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="background: #121212"],
+html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="background: #111"],
+html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="background: #0a0a0a"] {
+  background: #ffffff !important;
+}
+
+/* Adapt hardcoded white & muted-white text on non-colored surfaces in Light Mode */
 html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *):not([style*="background: rgb(255, 68, 68)"]):not([style*="background: rgb(213, 0, 0)"]):not([style*="background: rgb(0, 200, 83)"]):not([style*="background: rgb(239, 68, 68)"]):not([style*="background: rgb(255, 51, 102)"]):not([style*="background: #d50000"]):not([style*="background: #00c853"]):not([style*="background: #ff4444"]):not([style*="background: #FF4444"]):not([style*="background: #ef4444"]):not([style*="background: #EF4444"]):not([style*="background: #ff3366"])[style*="color: white"],
 html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *):not([style*="background: rgb(255, 68, 68)"]):not([style*="background: rgb(213, 0, 0)"]):not([style*="background: rgb(0, 200, 83)"]):not([style*="background: rgb(239, 68, 68)"]):not([style*="background: rgb(255, 51, 102)"]):not([style*="background: #d50000"]):not([style*="background: #00c853"]):not([style*="background: #ff4444"]):not([style*="background: #FF4444"]):not([style*="background: #ef4444"]):not([style*="background: #EF4444"]):not([style*="background: #ff3366"])[style*="color: rgb(255, 255, 255)"] {
   color: #18181b !important;
+}
+
+html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="color: rgba(255, 255, 255, 0.5)"],
+html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="color: rgba(255, 255, 255, 0.6)"],
+html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="color: rgba(255, 255, 255, 0.7)"],
+html[data-theme="light"] :not(.theme-toggle-f1):not(.theme-toggle-f1 *)[style*="color: rgba(255, 255, 255, 0.8)"] {
+  color: #52525b !important;
 }
 
 
