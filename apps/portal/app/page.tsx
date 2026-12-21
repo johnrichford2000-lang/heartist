@@ -800,69 +800,19 @@ export default function Home() {
         );
       })()}
 
-      {/* iOS Style Highlight Widgets */}
-      <div className="ios-widget-grid">
-        {/* Gallery Widget (2x2) */}
-        <Link 
-          href={exhibitPhotos.length > 0 ? `/fusion/memories?camp=${encodeURIComponent(exhibitPhotos[0].camp)}&day=${encodeURIComponent(exhibitPhotos[0].day)}&category=${encodeURIComponent(exhibitPhotos[0].category)}` : "/fusion/memories"}
-          onClick={(e) => {
-            if (!localStorage.getItem("isHeartistLoggedIn")) {
-              e.preventDefault();
-              window.location.href = "/login";
-              return;
-            }
-          }}
-          className="ios-widget" 
-          style={{ 
-            gridColumn: "span 2", 
-            padding: 0,
-            overflow: "hidden",
-            position: "relative",
-            textDecoration: "none",
-            display: "flex",
-            flexDirection: "column",
-            border: "none",
-            background: "transparent",
-            boxShadow: "0 10px 30px rgba(0,0,0,0.5)"
-          }}
-        >
-          <img 
-            src={exhibitPhotos.length > 0 ? exhibitPhotos[0].url : "https://images.unsplash.com/photo-1523580494863-6f3031224c94?q=80&w=500&auto=format&fit=crop"} 
-            alt="The Exhibit" 
-            style={{ width: "100%", height: "auto", display: "block", borderRadius: "22px" }}
-          />
-          <div style={{
-            position: "absolute",
-            bottom: 0, left: 0, width: "100%",
-            background: "linear-gradient(to top, rgba(0,0,0,0.9), rgba(0,0,0,0.4) 70%, transparent)",
-            padding: "20px",
-            borderBottomLeftRadius: "22px",
-            borderBottomRightRadius: "22px",
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "flex-end"
-          }}>
-            <h3 style={{ margin: 0, fontSize: "1.4rem", fontFamily: "var(--font-outfit)", color: "white", textShadow: "0 2px 4px rgba(0,0,0,0.8)" }}>The Exhibit</h3>
-            <p style={{ margin: "5px 0 0 0", fontSize: "0.9rem", color: "var(--canary-yellow)", textShadow: "0 2px 4px rgba(0,0,0,0.8)" }}>{exhibitPhotos.length} moments captured</p>
-          </div>
-        </Link>
-
-        {/* Video Widget (2x1) */}
-        <div className="ios-widget" style={{ gridColumn: "span 2", gridRow: "span 1", background: "linear-gradient(45deg, #1a1a1a, #333)", minHeight: "100px", display: "flex", flexDirection: "row", alignItems: "center", gap: "15px", opacity: 0.8 }}>
-          <div style={{ width: "45px", height: "45px", borderRadius: "50%", background: "var(--text-muted)", display: "flex", alignItems: "center", justifyContent: "center", color: "white", flexShrink: 0 }}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="none">
-              <path d="M8 5v14l11-7z"></path>
-            </svg>
-          </div>
-          <div>
-            <span style={{ fontSize: "0.7rem", fontWeight: "bold", color: "var(--text-muted)", letterSpacing: "1px" }}>FUSION VIDEOS</span>
-            <h3 style={{ margin: "2px 0 0 0", fontSize: "1.1rem", fontFamily: "var(--font-outfit)", color: "white" }}>Coming Soon</h3>
-          </div>
+      {/* Compact Highlights Section (Option 4: Media Row + 2 Mini Highlights) */}
+      <section className="portal-highlights-section" aria-label="Ministry Highlights">
+        <div className="portal-action-header">
+          <h2 className="portal-action-heading">Highlights</h2>
         </div>
 
-        {/* HYN Highlights Widget (1x1) */}
-        <Link 
-          href="/joint" 
+        {/* Compact Exhibit Gallery Media Row (Square Portrait-Safe Thumbnail) */}
+        <Link
+          href={
+            exhibitPhotos.length > 0
+              ? `/fusion/memories?camp=${encodeURIComponent(exhibitPhotos[0].camp)}&day=${encodeURIComponent(exhibitPhotos[0].day)}&category=${encodeURIComponent(exhibitPhotos[0].category)}`
+              : "/fusion/memories"
+          }
           onClick={(e) => {
             if (!localStorage.getItem("isHeartistLoggedIn")) {
               e.preventDefault();
@@ -870,81 +820,75 @@ export default function Home() {
               return;
             }
           }}
-          className="ios-widget" 
-          style={{ gridColumn: "span 1", gridRow: "span 1", background: "rgba(255, 255, 255, 0.05)", minHeight: "100px", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", textAlign: "center" }}
+          className="portal-exhibit-card"
         >
-          <svg 
-            width="32" 
-            height="32" 
-            viewBox="0 0 24 24" 
-            fill="rgba(255, 87, 34, 0.25)" 
-            stroke="url(#flameGradient)" 
-            strokeWidth="2" 
-            strokeLinecap="round" 
-            strokeLinejoin="round" 
-            style={{ marginBottom: "6px", filter: "drop-shadow(0 0 8px rgba(255, 69, 0, 0.75))" }}
-          >
-            <defs>
-              <linearGradient id="flameGradient" x1="0%" y1="100%" x2="0%" y2="0%">
-                <stop offset="0%" stopColor="#FF3D00" />
-                <stop offset="100%" stopColor="#FF9100" />
-              </linearGradient>
-            </defs>
-            <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
-          </svg>
-          <h3 style={{ margin: 0, fontSize: "1rem", fontFamily: "var(--font-outfit)", color: "white", lineHeight: "1.2" }}>HYN<br/>Highlights</h3>
+          <div className="portal-exhibit-thumb">
+            <img
+              src={
+                exhibitPhotos.length > 0
+                  ? exhibitPhotos[0].url
+                  : "https://images.unsplash.com/photo-1523580494863-6f3031224c94?q=80&w=500&auto=format&fit=crop"
+              }
+              alt="The Exhibit"
+            />
+          </div>
+          <div className="portal-exhibit-meta">
+            <span className="portal-exhibit-tag">Gallery</span>
+            <h3 className="portal-exhibit-title">The Exhibit</h3>
+            <p className="portal-exhibit-sub">
+              {exhibitPhotos.length} {exhibitPhotos.length === 1 ? "moment" : "moments"} captured
+            </p>
+          </div>
+          <span className="portal-exhibit-open">Open</span>
         </Link>
 
-        {/* Answered Prayers Widget (1x1) */}
-        <Link 
-          href="/prayer" 
-          onClick={(e) => {
-            if (!localStorage.getItem("isHeartistLoggedIn")) {
-              e.preventDefault();
-              window.location.href = "/login";
-              return;
-            }
-          }}
-          className="ios-widget" 
-          style={{ gridColumn: "span 1", gridRow: "span 1", background: "rgba(255, 234, 0, 0.1)", minHeight: "100px", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", textAlign: "center", border: "1px solid rgba(255,234,0,0.3)" }}
-        >
-          <div style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", position: "relative" }}>
-            <svg 
-              width="28" 
-              height="28" 
-              viewBox="0 0 24 24" 
-              fill="rgba(255, 234, 0, 0.25)" 
-              stroke="var(--neon-yellow)" 
-              strokeWidth="2" 
-              strokeLinecap="round" 
-              strokeLinejoin="round" 
-              style={{ filter: "drop-shadow(0 0 8px rgba(255, 234, 0, 0.85))" }}
-            >
-              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-            </svg>
-            <svg 
-              width="14" 
-              height="14" 
-              viewBox="0 0 24 24" 
-              fill="var(--neon-yellow)" 
-              stroke="var(--neon-yellow)" 
-              strokeWidth="1.5" 
-              strokeLinecap="round" 
-              strokeLinejoin="round" 
-              style={{ 
-                position: "absolute", 
-                top: "-4px", 
-                right: "-7px", 
-                filter: "drop-shadow(0 0 6px var(--neon-yellow-glow))" 
-              }}
-            >
-              <path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z" />
-            </svg>
-          </div>
-          <h3 style={{ margin: "5px 0 0 0", fontSize: "1.3rem", fontFamily: "var(--font-outfit)", color: "var(--sunflower-yellow)" }}>12</h3>
-          <p style={{ margin: 0, fontSize: "0.7rem", color: "var(--canary-yellow)", textTransform: "uppercase" }}>Answered</p>
-        </Link>
-      </div>
+        {/* Two Balanced Mini Highlight Tiles */}
+        <div className="portal-highlights-grid">
+          <Link
+            href="/joint"
+            onClick={(e) => {
+              if (!localStorage.getItem("isHeartistLoggedIn")) {
+                e.preventDefault();
+                window.location.href = "/login";
+                return;
+              }
+            }}
+            className="portal-highlight-tile"
+          >
+            <span className="portal-action-icon" data-accent="flame" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 3z" />
+              </svg>
+            </span>
+            <div style={{ minWidth: 0 }}>
+              <h3 className="portal-highlight-tile-title">HYN Highlights</h3>
+              <p className="portal-highlight-tile-sub">Youth Night</p>
+            </div>
+          </Link>
+
+          <Link
+            href="/prayer"
+            onClick={(e) => {
+              if (!localStorage.getItem("isHeartistLoggedIn")) {
+                e.preventDefault();
+                window.location.href = "/login";
+                return;
+              }
+            }}
+            className="portal-highlight-tile"
+          >
+            <span className="portal-action-icon" data-accent="yellow" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+              </svg>
+            </span>
+            <div style={{ minWidth: 0 }}>
+              <h3 className="portal-highlight-tile-title">12 Answered</h3>
+              <p className="portal-highlight-tile-sub">Prayers</p>
+            </div>
+          </Link>
+        </div>
+      </section>
 
       {/* Interactive Action List for primary ministry modules (Option 2, icons synced with GlobalBottomNav) */}
       <section className="portal-action-section" aria-label="Explore Ministry Modules">

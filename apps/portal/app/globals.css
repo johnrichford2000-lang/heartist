@@ -3574,6 +3574,211 @@ html[data-theme="light"] .profile-btn-danger:hover {
   color: #ffffff;
 }
 
+/* =========================================================
+   MEMBER PORTAL HOME: COMPACT HIGHLIGHTS SECTION (OPTION 4)
+   Responsive auto-fit across Mobile (CP), Tablet, and Desktop
+   ========================================================= */
+
+.portal-highlights-section {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 22px;
+  box-sizing: border-box;
+}
+
+.portal-exhibit-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(10px, 2.5vw, 16px);
+  width: 100%;
+  padding: clamp(10px, 2vw, 13px);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  text-decoration: none;
+  color: inherit;
+  box-sizing: border-box;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.portal-exhibit-card:hover {
+  transform: translateY(-2px);
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 234, 0, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+}
+
+.portal-exhibit-card:active {
+  transform: scale(0.988);
+}
+
+.portal-exhibit-thumb {
+  width: clamp(64px, 16vw, 80px);
+  height: clamp(64px, 16vw, 80px);
+  border-radius: 12px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #18181b;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.portal-exhibit-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  display: block;
+}
+
+.portal-exhibit-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.portal-exhibit-tag {
+  font-family: var(--font-outfit), sans-serif;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--neon-yellow);
+}
+
+.portal-exhibit-title {
+  margin: 0;
+  font-family: var(--font-outfit), sans-serif;
+  font-size: clamp(1rem, 2.5vw, 1.14rem);
+  font-weight: 800;
+  color: var(--neon-white);
+  line-height: 1.25;
+}
+
+.portal-exhibit-sub {
+  margin: 0;
+  font-family: var(--font-outfit), sans-serif;
+  font-size: clamp(0.76rem, 1.8vw, 0.85rem);
+  color: var(--text-muted);
+}
+
+.portal-exhibit-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: clamp(7px, 1.5vw, 8px) clamp(13px, 2.4vw, 16px);
+  border-radius: 999px;
+  background: var(--neon-yellow);
+  color: #111111;
+  font-family: var(--font-outfit), sans-serif;
+  font-size: clamp(0.73rem, 1.6vw, 0.8rem);
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 2px 10px rgba(255, 234, 0, 0.22);
+}
+
+.portal-highlights-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.portal-highlight-tile {
+  display: flex;
+  align-items: center;
+  gap: clamp(9px, 2vw, 13px);
+  padding: clamp(12px, 2.2vw, 15px) clamp(11px, 2.2vw, 15px);
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  text-decoration: none;
+  color: inherit;
+  min-width: 0;
+  box-sizing: border-box;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.portal-highlight-tile:hover {
+  transform: translateY(-2px);
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 234, 0, 0.45);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3);
+}
+
+.portal-highlight-tile:active {
+  transform: scale(0.985);
+}
+
+.portal-highlight-tile-title {
+  margin: 0;
+  font-family: var(--font-outfit), sans-serif;
+  font-size: clamp(0.84rem, 2.2vw, 0.96rem);
+  font-weight: 800;
+  color: var(--neon-white);
+  line-height: 1.25;
+}
+
+.portal-highlight-tile-sub {
+  margin: 2px 0 0;
+  font-family: var(--font-outfit), sans-serif;
+  font-size: clamp(0.71rem, 1.7vw, 0.79rem);
+  color: var(--text-muted);
+}
+
+/* Light Mode calibration for Option 4 Compact Highlights */
+html[data-theme="light"] .portal-exhibit-card,
+html[data-theme="light"] .portal-highlight-tile {
+  background: #ffffff;
+  border-color: rgba(24, 24, 27, 0.1);
+  box-shadow: 0 2px 8px rgba(24, 24, 27, 0.04);
+}
+
+html[data-theme="light"] .portal-exhibit-card:hover,
+html[data-theme="light"] .portal-highlight-tile:hover {
+  background: #ffffff;
+  border-color: #cca800;
+  box-shadow: 0 8px 22px rgba(201, 166, 0, 0.14);
+}
+
+html[data-theme="light"] .portal-exhibit-tag {
+  color: #8a7000;
+}
+
+html[data-theme="light"] .portal-exhibit-title,
+html[data-theme="light"] .portal-highlight-tile-title {
+  color: #18181b;
+}
+
+html[data-theme="light"] .portal-exhibit-sub,
+html[data-theme="light"] .portal-highlight-tile-sub {
+  color: #52525b;
+}
+
+html[data-theme="light"] .portal-exhibit-open {
+  background: #ffda03;
+  color: #111111;
+  box-shadow: 0 2px 10px rgba(201, 166, 0, 0.25);
+}
+
+html[data-theme="light"] .portal-exhibit-thumb {
+  border-color: rgba(24, 24, 27, 0.12);
+}
+
+
 
 
 
