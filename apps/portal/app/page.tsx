@@ -34,6 +34,9 @@ export default function Home() {
   const [openMenuId, setOpenMenuId] = useState<number | null>(null);
   const [activeAnnId, setActiveAnnId] = useState<number | null>(null);
   const [hasUnread, setHasUnread] = useState(false);
+  const [lastReadAnnId, setLastReadAnnId] = useState<number>(0);
+  const [hasUnreadCampBlueprint, setHasUnreadCampBlueprint] = useState(false);
+  const [readDuringVisitIds, setReadDuringVisitIds] = useState<Array<string | number>>([]);
   const [fusionCountdownDays, setFusionCountdownDays] = useState<number | null>(null);
   const [isRegOpen, setIsRegOpen] = useState(false);
   const [isPackingAnnounced, setIsPackingAnnounced] = useState(false);
@@ -66,6 +69,11 @@ export default function Home() {
     }
 
     setHasUnread(false);
+    setHasUnreadCampBlueprint(false);
+    if (announcements.length > 0) {
+      const latestNum = Number(announcements[announcements.length - 1].id) || 0;
+      setLastReadAnnId(latestNum);
+    }
     window.dispatchEvent(new CustomEvent("announcements_updated"));
     window.dispatchEvent(new Event("storage"));
   };
@@ -90,7 +98,10 @@ export default function Home() {
           const isAdminLoggedIn = false;
           const currentUsername = isAdminLoggedIn ? "admin" : (userStr ? JSON.parse(userStr).firstName : "guest");
           const readId = Number(localStorage.getItem(`lastReadAnnouncementId_${currentUsername}`) || localStorage.getItem(`lastSeenAnnouncementId_${currentUsername}`) || 0);
+          setLastReadAnnId(readId);
           isAnnUnread = Number(lastId) > readId;
+        } else {
+          setLastReadAnnId(0);
         }
 
       const parsedCountdown = await fetchSystemSetting("fusionCountdownData");
@@ -131,6 +142,7 @@ export default function Home() {
               isRegUnread = true;
             }
           }
+          setHasUnreadCampBlueprint(isRegUnread);
         } catch (e) {
           console.error("Failed to parse blueprint data", e);
         }
@@ -138,6 +150,7 @@ export default function Home() {
         setIsRegOpen(false);
         setIsPackingAnnounced(false);
         setIsItineraryAnnounced(false);
+        setHasUnreadCampBlueprint(false);
       }
       
       const photos = await fetchSystemSetting("fusionExhibitPhotos");
@@ -353,6 +366,24 @@ export default function Home() {
           });
         });
 
+        // Determine which individual announcement boxes are newly posted and unread
+        const isAnnouncementUnread = (ann: any): boolean => {
+          if (readDuringVisitIds.includes(ann.id)) return false;
+          if (ann.isRegistrationAnnouncement || ann.isPackingListAnnouncement || ann.isItineraryAnnouncement) {
+            return hasUnreadCampBlueprint;
+          }
+          if (ann.isFusionCountdown) return false;
+          const numericId = Number(ann.id);
+          return Number.isFinite(numericId) && numericId > lastReadAnnId;
+        };
+
+        const unreadByTab = {
+          All: allAnns.some((a) => isAnnouncementUnread(a)),
+          Camp: allAnns.some((a) => a.bulletinCategory === "Camp" && isAnnouncementUnread(a)),
+          Pinned: allAnns.some((a) => a.bulletinCategory === "Pinned" && isAnnouncementUnread(a)),
+          Updates: allAnns.some((a) => a.bulletinCategory === "Updates" && isAnnouncementUnread(a)),
+        };
+
         const tabCounts = {
           All: allAnns.length,
           Camp: allAnns.filter((a) => a.bulletinCategory === "Camp").length,
@@ -367,12 +398,31 @@ export default function Home() {
 
         const visibleAnns = showAllAnns ? filteredAnns : filteredAnns.slice(0, 4);
 
+        const markSingleAnnouncementRead = (ann: any) => {
+          if (!isAnnouncementUnread(ann)) return;
+          const nextDismissed = [...readDuringVisitIds, ann.id];
+          setReadDuringVisitIds(nextDismissed);
+          // If no unread announcements remain, persist full read state to localStorage
+          const anyStillUnread = allAnns.some((item) => {
+            if (nextDismissed.includes(item.id)) return false;
+            if (item.isRegistrationAnnouncement || item.isPackingListAnnouncement || item.isItineraryAnnouncement) {
+              return hasUnreadCampBlueprint;
+            }
+            if (item.isFusionCountdown) return false;
+            const nId = Number(item.id);
+            return Number.isFinite(nId) && nId > lastReadAnnId;
+          });
+          if (!anyStillUnread) {
+            markAnnouncementsRead();
+          }
+        };
+
         const handleCardClick = (ann: any) => {
+          markSingleAnnouncementRead(ann);
           if (!localStorage.getItem("isHeartistLoggedIn")) {
             window.location.href = "/login";
             return;
           }
-          markAnnouncementsRead();
           if (ann.postId) {
             router.push(`/community?scrollTo=${ann.postId}`);
           } else if (
@@ -397,9 +447,6 @@ export default function Home() {
           <section
             aria-label="Announcements"
             className="ann-bulletin-shell"
-            onClick={() => {
-              if (hasUnread) markAnnouncementsRead();
-            }}
           >
             {/* Header + Filter Tabs */}
             <div className="ann-bulletin-header">
@@ -430,7 +477,7 @@ export default function Home() {
                 >
                   Announcements
                 </h2>
-                {hasUnread && (
+                {(hasUnread || unreadByTab.All) && (
                   <span
                     style={{
                       padding: "2px 8px",
@@ -448,7 +495,7 @@ export default function Home() {
                 )}
               </div>
 
-              {/* Filter Pill Tabs */}
+              {/* Filter Pill Tabs with per-category unread red dots */}
               <div className="ann-tab-bar" role="tablist" aria-label="Filter announcements">
                 {(["All", "Camp", "Pinned", "Updates"] as const).map((tab) => (
                   <button
@@ -462,9 +509,9 @@ export default function Home() {
                       e.stopPropagation();
                       setAnnFilterTab(tab);
                       setShowAllAnns(false);
-                      markAnnouncementsRead();
                     }}
                   >
+                    {unreadByTab[tab] && <span className="ann-inline-unread-dot" aria-label="New announcements" />}
                     <span>{tab}</span>
                     <span className="ann-tab-count">{tabCounts[tab]}</span>
                   </button>
@@ -492,6 +539,7 @@ export default function Home() {
               <>
                 <div className="ann-bulletin-list">
                   {visibleAnns.map((ann) => {
+                    const isItemUnread = isAnnouncementUnread(ann);
                     const isSystemCamp =
                       ann.isFusionCountdown ||
                       ann.isRegistrationAnnouncement ||
@@ -523,13 +571,25 @@ export default function Home() {
                         className="ann-bulletin-card"
                         data-variant={ann.variant}
                         data-clickable={isClickable ? "true" : "false"}
+                        data-unread={isItemUnread ? "true" : undefined}
+                        style={{ position: "relative" }}
                         onClick={() => {
                           if (isClickable) {
                             handleCardClick(ann);
+                          } else if (isItemUnread) {
+                            markSingleAnnouncementRead(ann);
                           }
                         }}
                       >
-                        <div style={{ flex: 1, minWidth: 0 }}>
+                        {/* Red unread dot indicator directly on newly posted announcement boxes */}
+                        {isItemUnread && (
+                          <span
+                            className="ann-card-unread-dot"
+                            title="New announcement"
+                            aria-label="New announcement"
+                          />
+                        )}
+                        <div style={{ flex: 1, minWidth: 0, paddingRight: isItemUnread ? "12px" : 0 }}>
                           <div
                             style={{
                               display: "flex",
