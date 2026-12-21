@@ -516,12 +516,14 @@ input[type="password"]::-webkit-credentials-auto-fill-button {
   right: -300px;
   width: 250px;
   height: 100vh;
+  height: 100dvh;
   background-color: rgba(10, 10, 10, 0.95);
   backdrop-filter: blur(15px);
   border-left: 1px solid var(--neon-yellow-glow);
   box-shadow: -5px 0 20px rgba(0,0,0,0.5);
   transition: right 0.3s ease-in-out;
-  z-index: 999;
+  /* Layered strictly above bottom navigation bars (z-index: 1000) and backdrop (2000) */
+  z-index: 2010;
   padding: 80px 30px 100px 30px;
   display: flex;
   flex-direction: column;
@@ -567,13 +569,16 @@ input[type="password"]::-webkit-credentials-auto-fill-button {
   left: 0;
   width: 100vw;
   height: 100vh;
-  background: rgba(0,0,0,0.5);
-  backdrop-filter: blur(2px);
+  height: 100dvh;
+  background: rgba(0,0,0,0.55);
+  backdrop-filter: blur(3px);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
+  touch-action: none;
   transition: opacity 0.3s, visibility 0.3s;
-  z-index: 998;
+  /* Layered above bottom navigation bars (z-index: 1000) to prevent click-through */
+  z-index: 2000;
 }
 
 .sidebar-backdrop.show {

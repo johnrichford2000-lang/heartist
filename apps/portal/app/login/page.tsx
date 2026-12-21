@@ -285,20 +285,66 @@ export default function LoginPage() {
         setError("Your account has been blocked from posting on the Canvas due to repeated violations.");
         // Clear the blocked query parameter from the browser URL
         window.history.replaceState({}, document.title, window.location.pathname);
+      } else if (params.get("admin_portal") === "true") {
+        setError("Administrator accounts cannot sign in on the Member Portal. Please use the dedicated Admin Portal.");
+        // Clear the admin_portal redirect query parameter from the browser URL
+        window.history.replaceState({}, document.title, window.location.pathname);
       }
     }
   }, []);
 
-  const createProfileIfNotExists = async (user: any) => {
+  /**
+   * Loads and normalizes the authoritative administrator email allowlist
+   * so admin credentials are rejected on the public Member Portal.
+   */
+  const loadNormalizedAdminEmails = async (): Promise<string[]> => {
     let adminEmails = await fetchSystemSetting("admin_emails");
     if (typeof adminEmails === "string") {
-      try { adminEmails = JSON.parse(adminEmails); } catch(e) {}
+      try {
+        adminEmails = JSON.parse(adminEmails);
+      } catch (e) {
+        adminEmails = [];
+      }
     }
-    if (!Array.isArray(adminEmails)) adminEmails = ["heartistrichford@gmail.com"];
-    const isAdmin = adminEmails.includes(user.email);
+    const normalized = Array.isArray(adminEmails)
+      ? adminEmails
+          .filter((item): item is string => typeof item === "string")
+          .map((item) => item.trim().toLowerCase())
+          .filter(Boolean)
+      : [];
+    if (!normalized.includes("heartistrichford@gmail.com")) {
+      normalized.push("heartistrichford@gmail.com");
+    }
+    return normalized;
+  };
 
-    // Check if profile exists
-    let { data: profileData } = await supabase
+  /**
+   * Checks whether a profile row carries an administrator badge or role.
+   */
+  const isAdminProfileRecord = (profile: { badge?: string | null; role?: string | null } | null | undefined): boolean => {
+    if (!profile) return false;
+    const badge = (profile.badge || "").trim().toLowerCase();
+    const role = (profile.role || "").trim().toLowerCase();
+    return badge === "admin" || role === "admin" || role === "superadmin";
+  };
+
+  /**
+   * Clears any member session keys and signs out Supabase Auth when an admin
+   * account attempts to authenticate through the public Member Portal.
+   */
+  const rejectAdminOnMemberPortal = async () => {
+    localStorage.removeItem("isHeartistLoggedIn");
+    localStorage.removeItem("isAdminLoggedIn");
+    localStorage.removeItem("activeUser");
+    localStorage.removeItem("heartistRememberMe");
+    localStorage.removeItem("heartistRememberMeEmail");
+    await supabase.auth.signOut();
+    setError("Administrator accounts cannot sign in on the Member Portal. Please use the dedicated Admin Portal.");
+  };
+
+  const createProfileIfNotExists = async (user: any) => {
+    // Check if member profile exists
+    const { data: profileData } = await supabase
       .from("profiles")
       .select("id")
       .eq("id", user.id)
@@ -306,16 +352,19 @@ export default function LoginPage() {
 
     if (!profileData) {
       const meta = user.user_metadata || {};
-      const isUserAdmin = isAdmin || meta.badge === "Admin";
+      const safeBadge =
+        typeof meta.badge === "string" && meta.badge.trim().toLowerCase() !== "admin"
+          ? meta.badge
+          : "first-timer";
       const newProfile = {
         id: user.id,
-        first_name: meta.first_name || (isUserAdmin ? "Admin" : ""),
+        first_name: meta.first_name || "",
         last_name: meta.last_name || "",
         email: user.email || "",
         age: meta.age || (meta.birth_date ? String(calculateAge(meta.birth_date)) : ""),
         birth_date: meta.birth_date || null,
         contact_number: meta.contact_number || "",
-        badge: isUserAdmin ? "Admin" : (meta.badge || "first-timer"),
+        badge: safeBadge,
         avatar_url: meta.avatar_url || DEFAULT_AVATAR
       };
 
@@ -329,22 +378,20 @@ export default function LoginPage() {
         console.error("Error creating initial profile:", insertError);
       }
 
-      if (!isUserAdmin) {
-        try {
-          const { data: currSetting } = await supabase
-            .from("system_settings")
-            .select("value")
-            .eq("id", "user_default_badges")
-            .maybeSingle();
-          const currMap = (currSetting?.value && typeof currSetting.value === "object") ? currSetting.value : {};
-          currMap[user.id] = meta.badge || "first-timer";
-          await supabase.from("system_settings").upsert({
-            id: "user_default_badges",
-            value: currMap,
-            updated_at: new Date().toISOString()
-          });
-        } catch(e) {}
-      }
+      try {
+        const { data: currSetting } = await supabase
+          .from("system_settings")
+          .select("value")
+          .eq("id", "user_default_badges")
+          .maybeSingle();
+        const currMap = (currSetting?.value && typeof currSetting.value === "object") ? currSetting.value : {};
+        currMap[user.id] = safeBadge;
+        await supabase.from("system_settings").upsert({
+          id: "user_default_badges",
+          value: currMap,
+          updated_at: new Date().toISOString()
+        });
+      } catch (e) {}
 
       return insertedProfile;
     }
@@ -352,27 +399,41 @@ export default function LoginPage() {
   };
 
   const processPostLogin = async (user: any) => {
-    let adminEmails = await fetchSystemSetting("admin_emails");
-    if (typeof adminEmails === "string") {
-      try { adminEmails = JSON.parse(adminEmails); } catch(e) {}
-    }
-    if (!Array.isArray(adminEmails)) adminEmails = ["heartistrichford@gmail.com"];
-    const isAdmin = adminEmails.includes(user.email);
+    const adminEmails = await loadNormalizedAdminEmails();
+    const userEmailLower = (user?.email || "").trim().toLowerCase();
+    const isAdminEmail = Boolean(userEmailLower && adminEmails.includes(userEmailLower));
+    const hasAdminMetadata =
+      (user?.user_metadata?.badge || "").toString().trim().toLowerCase() === "admin" ||
+      (user?.app_metadata?.role || "").toString().trim().toLowerCase() === "admin";
 
-    // Ensure profile exists in database
+    // Block administrator accounts immediately before loading or creating member state
+    if (isAdminEmail || hasAdminMetadata) {
+      await rejectAdminOnMemberPortal();
+      return;
+    }
+
+    // Ensure member profile exists in database
     await createProfileIfNotExists(user);
 
     // Fetch full profile
-    let { data: profileData, error: profileError } = await supabase
+    const { data: profileData } = await supabase
       .from("profiles")
       .select("*")
       .eq("id", user.id)
       .single();
-    
+
     if (!profileData) {
       setError("Unable to load profile. Please try logging in again.");
       return;
-    } else if (profileData.is_banned) {
+    }
+
+    // Defense-in-depth: also block any profile carrying an Admin badge or role
+    if (isAdminProfileRecord(profileData)) {
+      await rejectAdminOnMemberPortal();
+      return;
+    }
+
+    if (profileData.is_banned) {
       if (profileData.banned_until) {
         const bannedUntilTime = new Date(profileData.banned_until).getTime();
         if (Date.now() < bannedUntilTime) {
@@ -390,19 +451,13 @@ export default function LoginPage() {
         return;
       }
     }
-    
+
     // Also check local storage blocks just in case
     const localBlocks = JSON.parse(localStorage.getItem("communityBlockedUsers") || "[]");
     if ((profileData.id && localBlocks.includes(profileData.id)) || (profileData.first_name && localBlocks.includes(profileData.first_name))) {
       setError("Your account has been blocked from posting on the Canvas due to repeated violations.");
       await supabase.auth.signOut();
       return;
-    }
-
-    // Auto-heal admin badge if incorrect
-    if (isAdmin && (profileData.badge !== "admin" && profileData.badge !== "Admin")) {
-      await supabase.from("profiles").update({ badge: "Admin" }).eq("id", profileData.id);
-      profileData.badge = "Admin";
     }
 
     // Keep localStorage activeUser for now as a cache to ease migration of other components
@@ -435,8 +490,15 @@ export default function LoginPage() {
     setError("");
     
     try {
+      const adminEmails = await loadNormalizedAdminEmails();
       let emailToUse = loginIdentifier.trim();
       
+      // Reject administrator email logins upfront before issuing any Supabase Auth request
+      if (emailToUse.includes("@") && adminEmails.includes(emailToUse.toLowerCase())) {
+        setError("Administrator accounts cannot sign in on the Member Portal. Please use the dedicated Admin Portal.");
+        return;
+      }
+
       // If it doesn't look like an email, assume it's a first name / username
       if (!emailToUse.includes("@")) {
         // Validation: Username / First Name must start with a Capital letter (Big Letter).
@@ -451,35 +513,40 @@ export default function LoginPage() {
 
         const inputName = emailToUse;
         const candidateEmails: string[] = [];
+        let matchedAdminProfile = false;
+
+        const collectCandidates = (rows: Array<{ email?: string | null; badge?: string | null }> | null) => {
+          if (!rows) return;
+          for (const m of rows) {
+            const candidateEmail = (m.email || "").trim();
+            if (!candidateEmail) continue;
+            const isRowAdmin =
+              adminEmails.includes(candidateEmail.toLowerCase()) ||
+              isAdminProfileRecord(m);
+            if (isRowAdmin) {
+              matchedAdminProfile = true;
+              continue;
+            }
+            if (!candidateEmails.includes(candidateEmail)) {
+              candidateEmails.push(candidateEmail);
+            }
+          }
+        };
 
         // 1. Exact match on first_name (e.g. "John Richford" or "John")
         const { data: exactMatches } = await supabase
           .from("profiles")
-          .select("email, first_name")
+          .select("email, first_name, badge")
           .ilike("first_name", inputName);
-
-        if (exactMatches) {
-          for (const m of exactMatches) {
-            if (m.email && !candidateEmails.includes(m.email)) {
-              candidateEmails.push(m.email);
-            }
-          }
-        }
+        collectCandidates(exactMatches);
 
         // 2. Prefix match if user typed single word (e.g. "John" while registered as "John Richford")
         if (!inputName.includes(" ")) {
           const { data: prefixMatches } = await supabase
             .from("profiles")
-            .select("email, first_name")
+            .select("email, first_name, badge")
             .ilike("first_name", `${inputName} %`);
-
-          if (prefixMatches) {
-            for (const m of prefixMatches) {
-              if (m.email && !candidateEmails.includes(m.email)) {
-                candidateEmails.push(m.email);
-              }
-            }
-          }
+          collectCandidates(prefixMatches);
         }
 
         // 3. Fallback: Check if user typed full name (e.g. "John Richford Lozano")
@@ -489,25 +556,22 @@ export default function LoginPage() {
           const possibleLast = nameParts[nameParts.length - 1];
           const { data: fullProfiles } = await supabase
             .from("profiles")
-            .select("email, first_name, last_name")
+            .select("email, first_name, last_name, badge")
             .ilike("first_name", possibleFirst)
             .ilike("last_name", possibleLast);
-
-          if (fullProfiles) {
-            for (const m of fullProfiles) {
-              if (m.email && !candidateEmails.includes(m.email)) {
-                candidateEmails.push(m.email);
-              }
-            }
-          }
+          collectCandidates(fullProfiles);
         }
 
         if (candidateEmails.length === 0) {
-          setError("User not found with that First Name or Name.");
+          if (matchedAdminProfile) {
+            setError("Administrator accounts cannot sign in on the Member Portal. Please use the dedicated Admin Portal.");
+          } else {
+            setError("User not found with that First Name or Name.");
+          }
           return;
         }
 
-        // Authenticate candidate profiles in parallel using ephemeral client to identify correct account
+        // Authenticate member candidate profiles in parallel using ephemeral client
         const authResults = await Promise.all(
           candidateEmails.map(async (candEmail) => {
             try {
@@ -608,13 +672,9 @@ export default function LoginPage() {
 
     setIsRegistering(true);
     try {
-      let adminEmails = await fetchSystemSetting("admin_emails");
-      if (typeof adminEmails === "string") {
-        try { adminEmails = JSON.parse(adminEmails); } catch(e) {}
-      }
-      if (!Array.isArray(adminEmails)) adminEmails = ["heartistrichford@gmail.com"];
+      const adminEmails = await loadNormalizedAdminEmails();
       
-      if (adminEmails.includes(regEmail.trim())) {
+      if (adminEmails.includes(regEmail.trim().toLowerCase())) {
         setError("This email is reserved for administrators. Please use the dedicated Admin Portal.");
         return;
       }
