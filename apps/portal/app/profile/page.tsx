@@ -11,6 +11,28 @@ import { fetchSystemSetting } from "@/lib/fusionSync";
 import { formatCapitalizedName, formatFullName } from "@/utils/formatName";
 import { validatePasswordStrength } from "@/utils/passwordValidation";
 import BadgeIcon, { BadgePill, getBadgeDefinition, normalizeBadgeId } from "@/components/BadgeIcon";
+import OtpCodeInput from "@/components/OtpCodeInput";
+
+/**
+ * Standard high-contrast eye / eye-off toggle icon matching the Member Portal login screen.
+ */
+const PasswordEye = ({ show }: { show: boolean }) => (
+  <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+    {show ? (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+        <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
+        <line x1="1" y1="1" x2="23" y2="23" />
+      </svg>
+    ) : (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+        <circle cx="12" cy="12" r="3" />
+      </svg>
+    )}
+  </span>
+);
 
 const CriteriaCheck = () => (
   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
@@ -74,9 +96,12 @@ export default function ProfilePage() {
   const [pwdModalStep, setPwdModalStep] = useState<"request" | "verify">("request");
   const [pwdModalMode, setPwdModalMode] = useState<"with_old" | "forgot">("with_old");
   const [oldPassword, setOldPassword] = useState("");
+  const [showOldPwd, setShowOldPwd] = useState(false);
   const [pwdOtpCode, setPwdOtpCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [showNewPwd, setShowNewPwd] = useState(false);
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
+  const [showConfirmNewPwd, setShowConfirmNewPwd] = useState(false);
   const newPassValidation = validatePasswordStrength(newPassword);
   const [isPwdLoading, setIsPwdLoading] = useState(false);
   const [pwdError, setPwdError] = useState("");
@@ -89,6 +114,7 @@ export default function ProfilePage() {
   const [showChangeEmailModal, setShowChangeEmailModal] = useState(false);
   const [changeEmailStep, setChangeEmailStep] = useState<"request" | "verify">("request");
   const [changeCurrentPassword, setChangeCurrentPassword] = useState("");
+  const [showChangeEmailPwd, setShowChangeEmailPwd] = useState(false);
   const [changeNewEmail, setChangeNewEmail] = useState("");
   const [changeEmailCode, setChangeEmailCode] = useState("");
   const [isChangeEmailLoading, setIsChangeEmailLoading] = useState(false);
@@ -1032,432 +1058,330 @@ export default function ProfilePage() {
 
   const isUnderageInProfile = !isAdminProfile && regBirthDate ? calculateAge(regBirthDate) <= 5 : false;
 
+  const DEFAULT_PROFILE_AVATAR =
+    "https://zdnmideipijqfehgzmos.supabase.co/storage/v1/object/public/avatars/default_avatar.jpg";
+  const resolvedAvatarSrc =
+    selectedAvatar &&
+    typeof selectedAvatar === "string" &&
+    selectedAvatar.length > 10 &&
+    (selectedAvatar.startsWith("http") || selectedAvatar.startsWith("data:image/") || selectedAvatar.startsWith("/"))
+      ? selectedAvatar
+      : activeUser.avatar &&
+          typeof activeUser.avatar === "string" &&
+          activeUser.avatar.length > 10 &&
+          (activeUser.avatar.startsWith("http") || activeUser.avatar.startsWith("data:image/") || activeUser.avatar.startsWith("/"))
+        ? activeUser.avatar
+        : DEFAULT_PROFILE_AVATAR;
+  const hasCustomAvatar = Boolean(selectedAvatar && selectedAvatar !== DEFAULT_PROFILE_AVATAR);
+
   return (
-    <main className="main-container" style={{ padding: "80px 20px", display: "flex", flexDirection: "column", alignItems: "center", minHeight: "100vh" }}>
-      {/* Top-Left Back Button (Pure SVG Icon, Fixed to Screen Top-Left, Navigates to Dashboard / Main) */}
-      <Link
-        href="/"
-        aria-label="Back to Dashboard"
-        style={{
-          position: "fixed",
-          top: "18px",
-          left: "18px",
-          zIndex: 900,
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "center",
-          width: "44px",
-          height: "44px",
-          borderRadius: "12px",
-          background: "rgba(10, 10, 10, 0.75)",
-          backdropFilter: "blur(10px)",
-          WebkitBackdropFilter: "blur(10px)",
-          border: "1px solid var(--neon-yellow)",
-          color: "var(--neon-yellow)",
-          textDecoration: "none",
-          boxShadow: "0 0 14px rgba(255, 234, 0, 0.2)",
-          transition: "all 0.25s ease",
-          cursor: "pointer"
-        }}
-        onMouseOver={(e) => {
-          e.currentTarget.style.background = "rgba(255, 234, 0, 0.18)";
-          e.currentTarget.style.boxShadow = "0 0 20px rgba(255, 234, 0, 0.45)";
-          e.currentTarget.style.transform = "translateX(-3px)";
-        }}
-        onMouseOut={(e) => {
-          e.currentTarget.style.background = "rgba(10, 10, 10, 0.75)";
-          e.currentTarget.style.boxShadow = "0 0 14px rgba(255, 234, 0, 0.2)";
-          e.currentTarget.style.transform = "translateX(0)";
-        }}
-      >
-        <svg 
-          width="22" 
-          height="22" 
-          viewBox="0 0 24 24" 
-          fill="none" 
-          stroke="currentColor" 
-          strokeWidth="2.5" 
-          strokeLinecap="round" 
-          strokeLinejoin="round"
-        >
-          <line x1="19" y1="12" x2="5" y2="12"></line>
-          <polyline points="12 19 5 12 12 5"></polyline>
+    <main className="profile-page-shell">
+      {/* Top-Left Back Button (Unified with Member Portal Login) */}
+      <Link href="/" aria-label="Back to Portal Home" className="auth-back-btn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <line x1="19" y1="12" x2="5" y2="12" />
+          <polyline points="12 19 5 12 12 5" />
         </svg>
       </Link>
 
-      <HeartistLogo className="animated-glow-text" width={45} height={45} />
-      <h1 className="glow-text-yellow" style={{ fontFamily: "var(--font-outfit)", fontSize: "2rem", marginTop: "15px", marginBottom: "30px", textTransform: "uppercase" }}>
-        My Profile
-      </h1>
-      
-      <div className="card" style={{ width: "100%", maxWidth: "500px", padding: "30px", background: "rgba(0,0,0,0.5)", border: "1px solid rgba(255,234,0,0.3)", borderRadius: "15px" }}>
-        {/* Main Avatar & Info */}
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: "30px", borderBottom: "1px solid rgba(255,255,255,0.1)", paddingBottom: "20px" }}>
-           <div style={{ width: "100px", height: "100px", borderRadius: "50%", overflow: "hidden", border: `3px solid ${activeUser.team && activeUser.team !== 'none' ? activeUser.team : 'rgba(255,255,255,0.2)'}`, marginBottom: "15px", display: "flex", justifyContent: "center", alignItems: "center", fontSize: "3rem", background: "rgba(255,255,255,0.1)" }}>
-             <img
-               src={
-                 activeUser.avatar &&
-                 typeof activeUser.avatar === "string" &&
-                 activeUser.avatar.length > 10 &&
-                 (activeUser.avatar.startsWith("http") || activeUser.avatar.startsWith("data:image/") || activeUser.avatar.startsWith("/"))
-                   ? activeUser.avatar
-                   : "https://zdnmideipijqfehgzmos.supabase.co/storage/v1/object/public/avatars/default_avatar.jpg"
-               }
-               alt="Profile"
-               onError={(e) => {
-                 const fallback = "https://zdnmideipijqfehgzmos.supabase.co/storage/v1/object/public/avatars/default_avatar.jpg";
-                 if (e.currentTarget.src !== fallback) {
-                   e.currentTarget.src = fallback;
-                 }
-               }}
-               style={{width:"100%", height:"100%", objectFit:"cover", display:"block"}}
-             />
-           </div>
-           <h2 style={{ margin: 0, color: "white", fontFamily: "var(--font-outfit)", textAlign: "center" }}>
-             {formatCapitalizedName(activeUser.firstName)}{activeUser.middleName ? ` ${formatCapitalizedName(activeUser.middleName)}` : ""} {formatCapitalizedName(activeUser.lastName)}
-           </h2>
-             {(() => {
-               const currentBadgeId = isAdminProfile ? "Admin" : (regBadge || activeUser?.badge || "first-timer");
-               const badgeDef = getBadgeDefinition(currentBadgeId);
-               return (
-                 <div 
-                   id="profile-badge-section"
-                   style={{
-                     margin: "8px 0",
-                     display: "inline-flex",
-                     alignItems: "center",
-                     gap: "8px",
-                     padding: "6px 16px",
-                     borderRadius: "20px",
-                     background: `${badgeDef.color}18`,
-                     border: `1.5px solid ${badgeDef.color}${highlightBadge ? "FF" : "50"}`,
-                     color: badgeDef.color,
-                     fontFamily: "var(--font-outfit)",
-                     fontWeight: "700",
-                     fontSize: "0.95rem",
-                     letterSpacing: "0.3px",
-                     boxShadow: highlightBadge 
-                       ? `0 0 25px ${badgeDef.color}, 0 0 50px ${badgeDef.color}80` 
-                       : `0 0 12px ${badgeDef.color}25`,
-                     transform: highlightBadge ? "scale(1.15)" : "scale(1)",
-                     transition: "all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1)",
-                     cursor: "default"
-                 }}>
-                   <BadgeIcon badge={currentBadgeId} size={18} color={badgeDef.color} />
-                   <span style={{ color: badgeDef.color }}>{badgeDef.label}</span>
-                 </div>
-               );
-             })()}
-            {activeUser.team && activeUser.team !== 'none' && (
-              <p style={{ margin: 0, color: activeUser.team, textTransform: "capitalize", fontWeight: "bold" }}>Team {activeUser.team}</p>
-            )}
-        </div>
-        
-        {message && <p style={{ color: "#00FF80", textAlign: "center", fontSize: "0.95rem", marginBottom: "20px", background: "rgba(0,255,128,0.1)", padding: "10px", borderRadius: "8px", border: "1px solid #00FF80" }}>{message}</p>}
-        {error && <p style={{ color: "red", textAlign: "center", fontSize: "0.9rem", marginBottom: "20px" }}>{error}</p>}
-
-        {false ? (
-          <div style={{
-            background: "linear-gradient(135deg, rgba(255,234,0,0.1) 0%, rgba(255,234,0,0.02) 100%)",
-            border: "1px solid var(--neon-yellow)",
-            borderRadius: "15px",
-            padding: "30px",
-            textAlign: "center",
-            boxShadow: "0 0 20px rgba(255,234,0,0.15), inset 0 0 10px rgba(255,234,0,0.05)"
-          }}>
-            <div style={{ fontSize: "3rem", marginBottom: "15px" }}>⏳</div>
-            <h2 style={{ color: "var(--neon-yellow)", fontFamily: "var(--font-outfit)", marginBottom: "10px" }}>Profile on Cooldown</h2>
-            <p style={{ color: "var(--neon-white)", fontSize: "0.95rem", lineHeight: "1.5", marginBottom: "20px" }}>
-              To conserve database storage, profile updates are limited to once a week. 
-              You can update your profile again on:
-            </p>
-            <button
-              type="button"
-              onClick={handleForceResetCooldown}
-              disabled={isUpdating}
+      {/* Unified Member Profile Card (Matches Login Standard Card Design) */}
+      <div className="auth-card" style={{ maxWidth: "500px" }}>
+        {/* Single Interactive Profile Hero (No Duplicate Avatar) */}
+        <div className="profile-hero">
+          <div
+            className="profile-avatar-trigger"
+            role="button"
+            tabIndex={0}
+            onClick={() => document.getElementById("avatar-upload-input")?.click()}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                document.getElementById("avatar-upload-input")?.click();
+              }
+            }}
+            title="Tap to change profile photo"
+          >
+            <div
+              className="profile-avatar-ring"
               style={{
-                background: "rgba(255, 51, 102, 0.2)",
-                color: "var(--neon-pink)",
-                border: "1px solid var(--neon-pink)",
-                padding: "10px 20px",
-                borderRadius: "10px",
-                cursor: "pointer",
-                fontFamily: "var(--font-outfit)",
-                marginBottom: "20px",
-                fontWeight: "bold",
+                border: `3px solid ${activeUser.team && activeUser.team !== "none" ? activeUser.team : "var(--neon-yellow)"}`,
               }}
             >
-              {isUpdating ? "Resetting..." : "Reset Cooldown (Admin Tool)"}
-            </button>
-            <div style={{
-              background: "rgba(0,0,0,0.6)",
-              padding: "15px",
-              borderRadius: "10px",
-              display: "inline-block",
-              border: "1px dashed rgba(255,234,0,0.5)"
-            }}>
-              <p style={{ margin: 0, color: "var(--neon-gold)", fontWeight: "bold", fontSize: "1.1rem", fontFamily: "var(--font-outfit)" }}>
-                {cooldownEnd?.toLocaleString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-              </p>
+              <img
+                src={resolvedAvatarSrc}
+                alt="Profile"
+                onError={(e) => {
+                  if (e.currentTarget.src !== DEFAULT_PROFILE_AVATAR) {
+                    e.currentTarget.src = DEFAULT_PROFILE_AVATAR;
+                  }
+                }}
+                style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+              />
             </div>
-          </div>
-        ) : (
-          <form onSubmit={handleUpdate} style={{ display: "flex", flexDirection: "column", gap: "15px" }}>
-          
-          <div style={{ textAlign: "center", marginBottom: "15px" }}>
-            <p style={{ color: "var(--text-muted)", fontSize: "0.9rem", marginBottom: "10px", fontFamily: "var(--font-outfit)" }}>Change Avatar</p>
-            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "10px" }}>
-              
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "10px" }}>
-                <div 
-                  style={{ width: "80px", height: "80px", border: "2px solid var(--neon-yellow)", borderRadius: "50%", display: "flex", justifyContent: "center", alignItems: "center", fontSize: "3rem", background: "rgba(255,255,255,0.1)", cursor: "pointer", position: "relative", overflow: "hidden" }}
-                  onClick={() => document.getElementById("avatar-upload-input")?.click()}
-                >
-                  {selectedAvatar && selectedAvatar.length > 10 ? (
-                    <img src={selectedAvatar} alt="Avatar" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                  ) : (
-                    <img src="https://zdnmideipijqfehgzmos.supabase.co/storage/v1/object/public/avatars/default_avatar.jpg" alt="Avatar" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                  )}
-                </div>
-                <input 
-                  type="file" 
-                  id="avatar-upload-input" 
-                  accept="image/*" 
-                  style={{ display: "none" }} 
-                  onChange={handleImageUpload} 
-                />
-              </div>
-              {selectedAvatar && selectedAvatar !== "https://zdnmideipijqfehgzmos.supabase.co/storage/v1/object/public/avatars/default_avatar.jpg" && (
-                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "5px", marginTop: "10px" }}>
-                  <p style={{ color: "var(--text-muted)", fontSize: "0.75rem", margin: 0, fontFamily: "var(--font-outfit)" }}>Revert to Default:</p>
-                  <div 
-                    onClick={() => setSelectedAvatar("https://zdnmideipijqfehgzmos.supabase.co/storage/v1/object/public/avatars/default_avatar.jpg")}
-                    style={{ width: "45px", height: "45px", borderRadius: "50%", cursor: "pointer", border: "1px solid rgba(255,255,255,0.2)", overflow: "hidden", transition: "transform 0.2s" }}
-                    onMouseOver={(e) => e.currentTarget.style.transform = "scale(1.1)"}
-                    onMouseOut={(e) => e.currentTarget.style.transform = "scale(1)"}
-                  >
-                    <img src="https://zdnmideipijqfehgzmos.supabase.co/storage/v1/object/public/avatars/default_avatar.jpg" alt="Default Avatar" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                  </div>
-                </div>
-              )}
-          </div>
-                      
-            <div style={{ marginTop: "15px" }}>
-              <label style={{ display: "inline-block", fontSize: "0.85rem", color: "var(--neon-yellow)", cursor: "pointer", border: "1px dashed var(--neon-yellow)", padding: "8px 15px", borderRadius: "8px", fontFamily: "var(--font-outfit)", background: "rgba(255,234,0,0.05)", transition: "all 0.2s" }}>
-                Upload Photo
-                <input type="file" accept="image/*" onChange={handleImageUpload} style={{ display: "none" }} />
-              </label>
-            </div>
+            <span className="profile-avatar-edit-dot" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                <circle cx="12" cy="13" r="4" />
+              </svg>
+            </span>
           </div>
 
-          {/* Name Fields: First, Middle, Last */}
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
-            <div style={{ flex: "1 1 130px" }}>
-              <label style={{ fontSize: "0.8rem", color: "var(--text-muted)", fontFamily: "var(--font-outfit)", marginBottom: "5px", display: "block" }}>
+          <input
+            type="file"
+            id="avatar-upload-input"
+            accept="image/*"
+            style={{ display: "none" }}
+            onChange={handleImageUpload}
+          />
+
+          <h1 style={{ margin: 0, fontSize: "1.35rem", fontWeight: 900, color: "var(--text-main)", fontFamily: "var(--font-outfit)" }}>
+            {formatCapitalizedName(activeUser.firstName)}
+            {activeUser.middleName ? ` ${formatCapitalizedName(activeUser.middleName)}` : ""}{" "}
+            {formatCapitalizedName(activeUser.lastName)}
+          </h1>
+
+          {(() => {
+            const currentBadgeId = isAdminProfile ? "Admin" : (regBadge || activeUser?.badge || "first-timer");
+            const badgeDef = getBadgeDefinition(currentBadgeId);
+            return (
+              <div
+                id="profile-badge-section"
+                style={{
+                  margin: "8px 0 4px",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "7px",
+                  padding: "5px 14px",
+                  borderRadius: "999px",
+                  background: `${badgeDef.color}18`,
+                  border: `1.5px solid ${badgeDef.color}${highlightBadge ? "FF" : "55"}`,
+                  color: badgeDef.color,
+                  fontFamily: "var(--font-outfit)",
+                  fontWeight: 700,
+                  fontSize: "0.86rem",
+                  boxShadow: highlightBadge ? `0 0 22px ${badgeDef.color}` : "none",
+                  transform: highlightBadge ? "scale(1.1)" : "scale(1)",
+                  transition: "all 0.45s cubic-bezier(0.34, 1.56, 0.64, 1)",
+                }}
+              >
+                <BadgeIcon badge={currentBadgeId} size={16} color={badgeDef.color} />
+                <span>{badgeDef.label}</span>
+              </div>
+            );
+          })()}
+
+          {activeUser.team && activeUser.team !== "none" && (
+            <p style={{ margin: "2px 0 0", color: activeUser.team, textTransform: "capitalize", fontWeight: 800, fontSize: "0.85rem", fontFamily: "var(--font-outfit)" }}>
+              Team {activeUser.team}
+            </p>
+          )}
+
+          {/* Compact Photo Controls */}
+          <div className="profile-photo-actions">
+            <button
+              type="button"
+              className="profile-photo-pill"
+              onClick={() => document.getElementById("avatar-upload-input")?.click()}
+            >
+              Change Photo
+            </button>
+            {hasCustomAvatar && (
+              <button
+                type="button"
+                className="profile-photo-pill"
+                onClick={() => setSelectedAvatar(DEFAULT_PROFILE_AVATAR)}
+              >
+                Revert to Default
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Inline Feedback Alerts */}
+        {message && <p className="auth-alert auth-alert-success">{message}</p>}
+        {error && <p className="auth-alert auth-alert-error">{error}</p>}
+
+        {/* Main Profile Form */}
+        <form onSubmit={handleUpdate} className="auth-form">
+          <p className="profile-section-title">Personal Information</p>
+
+          {/* First & Last Name */}
+          <div className={isAdminProfile ? "auth-field" : "auth-two-col"}>
+            <div className="auth-field">
+              <label htmlFor="profile-first-name" className="auth-label">
                 First Name
               </label>
-              <input 
-                type="text" 
+              <input
+                id="profile-first-name"
+                type="text"
                 value={regFirstName}
                 onChange={(e) => setRegFirstName(formatCapitalizedName(e.target.value))}
-                style={{ width: "100%", padding: "12px 14px", borderRadius: "8px", background: "rgba(0,0,0,0.5)", border: "1px solid rgba(255,255,255,0.2)", color: "white", outline: "none", fontFamily: "var(--font-outfit)", fontSize: "0.95rem", textTransform: "capitalize" }}
+                className="auth-input"
+                style={{ textTransform: "capitalize" }}
               />
             </div>
 
             {!isAdminProfile && (
-              <>
-                <div style={{ flex: "1 1 130px" }}>
-                  <label style={{ fontSize: "0.8rem", color: "var(--text-muted)", fontFamily: "var(--font-outfit)", marginBottom: "5px", display: "block" }}>
-                    Middle Name <span style={{ fontSize: "0.72rem", color: "rgba(255,255,255,0.4)" }}>(Optional)</span>
-                  </label>
-                  <input 
-                    type="text" 
-                    placeholder="Optional"
-                    value={regMiddleName}
-                    onChange={(e) => setRegMiddleName(formatCapitalizedName(e.target.value))}
-                    style={{ width: "100%", padding: "12px 14px", borderRadius: "8px", background: "rgba(0,0,0,0.5)", border: "1px solid rgba(255,255,255,0.2)", color: "white", outline: "none", fontFamily: "var(--font-outfit)", fontSize: "0.95rem", textTransform: "capitalize" }}
-                  />
-                </div>
-                <div style={{ flex: "1 1 130px" }}>
-                  <label style={{ fontSize: "0.8rem", color: "var(--text-muted)", fontFamily: "var(--font-outfit)", marginBottom: "5px", display: "block" }}>
-                    Last Name
-                  </label>
-                  <input 
-                    type="text" 
-                    value={regLastName}
-                    onChange={(e) => setRegLastName(formatCapitalizedName(e.target.value))}
-                    style={{ width: "100%", padding: "12px 14px", borderRadius: "8px", background: "rgba(0,0,0,0.5)", border: "1px solid rgba(255,255,255,0.2)", color: "white", outline: "none", fontFamily: "var(--font-outfit)", fontSize: "0.95rem", textTransform: "capitalize" }}
-                  />
-                </div>
-              </>
+              <div className="auth-field">
+                <label htmlFor="profile-last-name" className="auth-label">
+                  Last Name
+                </label>
+                <input
+                  id="profile-last-name"
+                  type="text"
+                  value={regLastName}
+                  onChange={(e) => setRegLastName(formatCapitalizedName(e.target.value))}
+                  className="auth-input"
+                  style={{ textTransform: "capitalize" }}
+                />
+              </div>
             )}
           </div>
 
           {!isAdminProfile && (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: "10px", width: "100%" }}>
-              <div style={{ display: "flex", flexDirection: "column", gap: "4px", minWidth: 0, textAlign: "left" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
-                  <label style={{ fontSize: "0.8rem", color: "var(--text-muted)", fontFamily: "var(--font-outfit)", textAlign: "left" }}>
-                    Birthday
-                  </label>
-                  {regBirthDate && (
-                    <span style={{ 
-                      fontSize: "0.72rem", 
-                      color: isUnderageInProfile ? "#FF4D4D" : "var(--neon-yellow)", 
-                      fontWeight: "bold", 
-                      fontFamily: "var(--font-outfit)" 
-                    }}>
-                      {calculateAge(regBirthDate)} yrs old {isUnderageInProfile && "(Ages 6+ only)"}
+            <>
+              <div className="auth-field">
+                <label htmlFor="profile-middle-name" className="auth-label">
+                  Middle Name <span className="auth-label-optional">(Optional)</span>
+                </label>
+                <input
+                  id="profile-middle-name"
+                  type="text"
+                  placeholder="Optional"
+                  value={regMiddleName}
+                  onChange={(e) => setRegMiddleName(formatCapitalizedName(e.target.value))}
+                  className="auth-input"
+                  style={{ textTransform: "capitalize" }}
+                />
+              </div>
+
+              {/* Birthday & Contact Number */}
+              <div className="auth-two-col">
+                <div className="auth-field">
+                  <div className="auth-label-row">
+                    <label htmlFor="profile-birthday" className="auth-label">
+                      Birthday
+                    </label>
+                    {regBirthDate && (
+                      <span
+                        style={{
+                          fontSize: "0.72rem",
+                          fontWeight: 700,
+                          color: isUnderageInProfile ? "#ef4444" : "var(--neon-yellow)",
+                        }}
+                      >
+                        {calculateAge(regBirthDate)} yrs
+                      </span>
+                    )}
+                  </div>
+                  <input
+                    id="profile-birthday"
+                    type="date"
+                    value={regBirthDate}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setRegBirthDate(val);
+                      if (val && calculateAge(val) <= 5) {
+                        setShowInvalidBirthdayModal(true);
+                      }
+                    }}
+                    className="auth-input"
+                    style={{ borderColor: isUnderageInProfile ? "#ef4444" : undefined }}
+                  />
+                  {isUnderageInProfile && (
+                    <span style={{ fontSize: "0.72rem", color: "#ef4444", fontFamily: "var(--font-outfit)" }}>
+                      Must be at least 6 years old.
                     </span>
                   )}
                 </div>
-                <input 
-                  type="date" 
-                  value={regBirthDate}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setRegBirthDate(val);
-                    if (val && calculateAge(val) <= 5) {
-                      setShowInvalidBirthdayModal(true);
+
+                <div className="auth-field">
+                  <label htmlFor="profile-contact" className="auth-label">
+                    Contact <span className="auth-label-optional">(Optional)</span>
+                  </label>
+                  <input
+                    id="profile-contact"
+                    type="tel"
+                    placeholder="09XX XXX XXXX"
+                    value={regContact}
+                    onChange={(e) => setRegContact(e.target.value)}
+                    className="auth-input"
+                  />
+                </div>
+              </div>
+
+              {/* Camper Badge Selector */}
+              <div className="auth-field">
+                <div className="auth-label-row">
+                  <label className="auth-label">Camper Badge</label>
+                  {adminAssignedBadge && (
+                    <span style={{ fontSize: "0.72rem", color: "var(--neon-yellow)", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                      </svg>
+                      Admin Assigned
+                    </span>
+                  )}
+                </div>
+                <CustomDropdown
+                  options={availableBadgeOptions.map((r) => ({
+                    value: r.id,
+                    label: r.label,
+                    color: r.color,
+                    renderLabel: (isSelected: boolean) => (
+                      <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                        <BadgeIcon badge={r.id} size={18} color={r.color} />
+                        <span
+                          style={{
+                            color: isSelected ? r.color : "var(--text-main)",
+                            fontWeight: isSelected ? "700" : "500",
+                            fontFamily: "var(--font-outfit)",
+                          }}
+                        >
+                          {r.title}
+                        </span>
+                      </div>
+                    ),
+                  }))}
+                  value={regBadge}
+                  onChange={(val) => {
+                    if (!adminAssignedBadge) {
+                      setRegBadge(val);
                     }
                   }}
-                  style={{ 
-                    width: "100%", 
-                    height: "44px", 
-                    minHeight: "44px", 
-                    maxHeight: "44px", 
-                    boxSizing: "border-box", 
-                    padding: "8px 14px", 
-                    borderRadius: "8px", 
-                    background: "rgba(0,0,0,0.5)", 
-                    border: isUnderageInProfile ? "1px solid #FF4D4D" : "1px solid rgba(255,255,255,0.2)", 
-                    color: "white", 
-                    colorScheme: "dark", 
-                    WebkitAppearance: "none", 
-                    appearance: "none", 
-                    outline: "none", 
-                    fontFamily: "var(--font-outfit)", 
-                    fontSize: "0.95rem", 
-                    textAlign: "left" 
-                  }}
+                  disabled={!!adminAssignedBadge}
                 />
-                {isUnderageInProfile && (
-                  <span style={{ fontSize: "0.72rem", color: "#FF6B6B", fontFamily: "var(--font-outfit)", marginTop: "1px" }}>
-                    Invalid Birthday: Must be at least 6 years old.
-                  </span>
-                )}
+                <p style={{ fontSize: "0.75rem", color: "var(--text-muted)", margin: "2px 0 0 2px", lineHeight: 1.35 }}>
+                  {adminAssignedBadge ? (
+                    "This role was officially assigned by an administrator and cannot be modified."
+                  ) : (
+                    <>
+                      {regBadge === "first-timer" && "For those joining our camps or events for the very first time."}
+                      {regBadge === "camp-veteran" && "For seasoned campers who have attended past Fusion Camps."}
+                      {regBadge === "supporter" && "For parents, sponsors, or friends actively supporting the youth."}
+                    </>
+                  )}
+                </p>
               </div>
-
-              <div style={{ display: "flex", flexDirection: "column", gap: "4px", minWidth: 0, textAlign: "left" }}>
-                <label style={{ fontSize: "0.8rem", color: "var(--text-muted)", fontFamily: "var(--font-outfit)", textAlign: "left" }}>
-                  Contact Number
-                </label>
-                <input 
-                  type="tel" 
-                  placeholder="09XX XXX XXXX"
-                  value={regContact}
-                  onChange={(e) => setRegContact(e.target.value)}
-                  style={{ width: "100%", height: "44px", minHeight: "44px", maxHeight: "44px", boxSizing: "border-box", padding: "8px 14px", borderRadius: "8px", background: "rgba(0,0,0,0.5)", border: "1px solid rgba(255,255,255,0.2)", color: "white", outline: "none", fontFamily: "var(--font-outfit)", fontSize: "0.95rem" }}
-                />
-              </div>
-            </div>
+            </>
           )}
 
-          {/* Camper Badge Uniform Custom Dropdown (Includes user's registered badge and dynamic admin-assigned badge) */}
-          {!isAdminProfile && (
-            <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <label style={{ fontSize: "0.8rem", color: "var(--text-muted)", fontFamily: "var(--font-outfit)", display: "block" }}>
-                  Camper Badge
-                </label>
-                {adminAssignedBadge && (
-                  <span style={{ 
-                    fontSize: "0.72rem", 
-                    color: "var(--neon-yellow)", 
-                    fontFamily: "var(--font-outfit)", 
-                    fontWeight: "600",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "4px"
-                  }}>
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                      <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                    </svg>
-                    Admin Assigned Role Active
-                  </span>
-                )}
-              </div>
-              <CustomDropdown 
-                options={availableBadgeOptions.map(r => ({
-                  value: r.id,
-                  label: r.label,
-                  color: r.color,
-                  renderLabel: (isSelected: boolean) => (
-                    <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                      <BadgeIcon badge={r.id} size={18} color={r.color} />
-                      <span style={{ 
-                        color: isSelected ? r.color : "#FFFFFF", 
-                        fontWeight: isSelected ? "700" : "500",
-                        fontFamily: "var(--font-outfit)",
-                        transition: "color 0.2s ease"
-                      }}>
-                        {r.title}
-                      </span>
-                    </div>
-                  )
-                }))}
-                value={regBadge}
-                onChange={(val) => {
-                  if (!adminAssignedBadge) {
-                    setRegBadge(val);
-                  }
-                }}
-                disabled={!!adminAssignedBadge}
-              />
-              <p style={{ fontSize: "0.75rem", color: "var(--canary-yellow)", margin: "4px 0 2px 4px", fontStyle: "italic", lineHeight: "1.3" }}>
-                {adminAssignedBadge ? (
-                  "This role was officially assigned by an administrator and cannot be modified."
-                ) : (
-                  <>
-                    {regBadge === "first-timer" && "For those joining our camps or events for the very first time."}
-                    {regBadge === "camp-veteran" && "For seasoned campers who have attended past Fusion Camps."}
-                    {regBadge === "supporter" && "For parents, sponsors, or friends actively supporting the youth."}
-                  </>
-                )}
-              </p>
-            </div>
-          )}
+          <div className="auth-footer-divider" style={{ margin: "6px 0 2px" }} />
+          <p className="profile-section-title">Account &amp; Security</p>
 
-          {/* Email Address Field with Lower-Right "Change Email?" Action Link */}
-          <div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "5px" }}>
-              <label style={{ fontSize: "0.8rem", color: "var(--text-muted)", fontFamily: "var(--font-outfit)" }}>
+          {/* Email Address Row */}
+          <div className="auth-field">
+            <div className="auth-label-row">
+              <label htmlFor="profile-email" className="auth-label">
                 Email Address
               </label>
-            </div>
-            <input 
-              type="email" 
-              value={regEmail}
-              readOnly
-              style={{ 
-                width: "100%", 
-                padding: "12px 15px", 
-                borderRadius: "8px", 
-                background: "rgba(0,0,0,0.35)", 
-                border: "1px solid rgba(255,255,255,0.15)", 
-                color: "rgba(255,255,255,0.85)", 
-                outline: "none", 
-                fontFamily: "var(--font-outfit)", 
-                fontSize: "1rem",
-                cursor: "default"
-              }}
-            />
-            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "4px" }}>
               <button
                 type="button"
+                className="auth-link-btn"
                 onClick={() => {
                   setChangeCurrentPassword("");
+                  setShowChangeEmailPwd(false);
                   setChangeNewEmail("");
                   setChangeEmailCode("");
                   setChangeEmailStep("request");
@@ -1465,1009 +1389,702 @@ export default function ProfilePage() {
                   setChangeEmailMessage("");
                   setShowChangeEmailModal(true);
                 }}
-                style={{
-                  background: "none",
-                  border: "none",
-                  color: "var(--neon-yellow)",
-                  fontSize: "0.82rem",
-                  fontFamily: "var(--font-outfit)",
-                  cursor: "pointer",
-                  padding: "2px 0",
-                  textDecoration: "underline",
-                  opacity: 0.9,
-                  transition: "opacity 0.2s"
-                }}
-                onMouseOver={(e) => (e.currentTarget.style.opacity = "1")}
-                onMouseOut={(e) => (e.currentTarget.style.opacity = "0.9")}
               >
-                Change Email?
+                Change email
               </button>
             </div>
+            <input
+              id="profile-email"
+              type="email"
+              value={regEmail}
+              readOnly
+              className="auth-input"
+              style={{ opacity: 0.85, cursor: "default" }}
+            />
           </div>
-          
-          {/* Password Field with Click to Change & Lower-Right "Forgot Password?" Action Link */}
-          <div>
-            <label style={{ fontSize: "0.8rem", color: "var(--text-muted)", fontFamily: "var(--font-outfit)", marginBottom: "5px", display: "block" }}>
-              Password
-            </label>
-            <div 
-              onClick={() => {
-                setPwdModalMode("with_old");
-                setOldPassword("");
-                setPwdModalStep("request");
-                setPwdError("");
-                setPwdMessage("");
-                setShowPwdModal(true);
-              }}
-              style={{
-                width: "100%",
-                padding: "12px 15px",
-                borderRadius: "8px",
-                background: "rgba(0,0,0,0.5)",
-                border: "1px solid rgba(255,255,255,0.2)",
-                color: "rgba(255,255,255,0.7)",
-                fontFamily: "var(--font-outfit)",
-                fontSize: "0.95rem",
-                cursor: "pointer",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                transition: "all 0.2s ease"
-              }}
-              onMouseOver={(e) => (e.currentTarget.style.borderColor = "var(--neon-yellow)")}
-              onMouseOut={(e) => (e.currentTarget.style.borderColor = "rgba(255,255,255,0.2)")}
-            >
-              <span>••••••••••••</span>
-              <span style={{ fontSize: "0.82rem", color: "var(--neon-yellow)", fontWeight: "bold" }}>
-                Click to Change Password
-              </span>
-            </div>
-            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "4px" }}>
+
+          {/* Password Row */}
+          <div className="auth-field">
+            <div className="auth-label-row">
+              <label className="auth-label">Password</label>
               <button
                 type="button"
+                className="auth-link-btn"
                 onClick={() => {
                   setPwdModalMode("forgot");
                   setOldPassword("");
+                  setShowOldPwd(false);
+                  setShowNewPwd(false);
+                  setShowConfirmNewPwd(false);
                   setPwdModalStep("request");
                   setPwdError("");
                   setPwdMessage("");
                   setShowPwdModal(true);
                 }}
-                style={{
-                  background: "none",
-                  border: "none",
-                  color: "var(--neon-yellow)",
-                  fontSize: "0.82rem",
-                  fontFamily: "var(--font-outfit)",
-                  cursor: "pointer",
-                  padding: "2px 0",
-                  textDecoration: "underline",
-                  opacity: 0.9,
-                  transition: "opacity 0.2s"
-                }}
-                onMouseOver={(e) => (e.currentTarget.style.opacity = "1")}
-                onMouseOut={(e) => (e.currentTarget.style.opacity = "0.9")}
               >
-                Forgot Password?
+                Forgot password?
               </button>
             </div>
+            <button
+              type="button"
+              className="profile-security-row"
+              onClick={() => {
+                setPwdModalMode("with_old");
+                setOldPassword("");
+                setShowOldPwd(false);
+                setShowNewPwd(false);
+                setShowConfirmNewPwd(false);
+                setPwdModalStep("request");
+                setPwdError("");
+                setPwdMessage("");
+                setShowPwdModal(true);
+              }}
+            >
+              <span style={{ letterSpacing: "2px", color: "var(--text-muted)" }}>••••••••••••</span>
+              <span className="auth-link-btn" style={{ pointerEvents: "none" }}>
+                Change Password
+              </span>
+            </button>
           </div>
 
-          <button 
+          {/* Primary Save Changes CTA */}
+          <button
             type="submit"
             disabled={isUpdating || isUnderageInProfile}
-            className="glow-text-yellow"
-            style={{ 
-              width: "100%",
-              marginTop: "15px", 
-              padding: "15px", 
-              background: isUnderageInProfile ? "rgba(255,255,255,0.05)" : "rgba(255,234,0,0.1)", 
-              color: isUnderageInProfile ? "rgba(255,255,255,0.4)" : "var(--neon-yellow)", 
-              border: isUnderageInProfile ? "1px solid rgba(255,255,255,0.15)" : "1px solid var(--neon-yellow)", 
-              borderRadius: "8px", 
-              fontFamily: "var(--font-outfit)", 
-              fontWeight: "bold", 
-              fontSize: "1.1rem", 
-              cursor: isUpdating ? "wait" : isUnderageInProfile ? "not-allowed" : "pointer", 
-              transition: "all 0.3s", 
-              opacity: isUpdating ? 0.7 : 1 
-            }}
+            className="auth-btn-primary"
+            style={{ marginTop: "6px" }}
           >
+            {isUpdating && <span className="heartist-spinner" style={{ borderColor: "rgba(0,0,0,0.2)", borderTopColor: "#111" }} />}
             {isUpdating ? "Saving Changes..." : "Save Changes"}
           </button>
+        </form>
 
-          {/* Danger Zone: Delete Account - Same size and prominence as Save Changes */}
-          <button 
+        {/* Separated Danger Zone */}
+        <div className="profile-danger-zone">
+          <div>
+            <div style={{ fontSize: "0.84rem", fontWeight: 800, color: "#ef4444", fontFamily: "var(--font-outfit)" }}>
+              Danger Zone
+            </div>
+            <p style={{ margin: "2px 0 0", fontSize: "0.76rem", color: "var(--text-muted)", lineHeight: 1.45, fontFamily: "var(--font-outfit)" }}>
+              Permanently remove your Heartist account and profile data. This action cannot be undone.
+            </p>
+          </div>
+          <button
             type="button"
+            className="profile-btn-danger"
             onClick={() => {
               setShowDeleteModal(true);
               setDeleteCountdown(5);
               setDeleteError("");
             }}
-            style={{
-              width: "100%",
-              marginTop: "10px",
-              padding: "15px",
-              background: "rgba(239, 68, 68, 0.1)",
-              color: "#EF4444",
-              border: "1px solid #EF4444",
-              borderRadius: "8px",
-              fontFamily: "var(--font-outfit)",
-              fontWeight: "bold",
-              fontSize: "1.1rem",
-              cursor: "pointer",
-              transition: "all 0.3s",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: "10px"
-            }}
-            onMouseOver={(e) => {
-              e.currentTarget.style.background = "rgba(239, 68, 68, 0.2)";
-              e.currentTarget.style.boxShadow = "0 0 15px rgba(239, 68, 68, 0.35)";
-            }}
-            onMouseOut={(e) => {
-              e.currentTarget.style.background = "rgba(239, 68, 68, 0.1)";
-              e.currentTarget.style.boxShadow = "none";
-            }}
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 6h18"/>
-              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-              <line x1="10" y1="11" x2="10" y2="17"/>
-              <line x1="14" y1="11" x2="14" y2="17"/>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 6h18" />
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+              <line x1="10" y1="11" x2="10" y2="17" />
+              <line x1="14" y1="11" x2="14" y2="17" />
             </svg>
             Delete Account
           </button>
-        </form>
-        )}
+        </div>
       </div>
 
       {/* CROPPER MODAL */}
       {cropImageSrc && (
-        <div style={{ position: "fixed", top: 0, left: 0, width: "100%", height: "100%", background: "rgba(0,0,0,0.9)", zIndex: 9999, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "20px" }}>
-          <h2 style={{ color: "var(--neon-yellow)", fontFamily: "var(--font-outfit)", marginBottom: "20px" }}>Crop Photo</h2>
-          
-          <div style={{ position: "relative", width: "100%", maxWidth: "400px", height: "400px", background: "#333", borderRadius: "10px", overflow: "hidden" }}>
-            <Cropper
-              image={cropImageSrc}
-              crop={crop}
-              zoom={zoom}
-              aspect={1}
-              onCropChange={setCrop}
-              onCropComplete={onCropComplete}
-              onZoomChange={setZoom}
-            />
-          </div>
-
-          <div style={{ display: "flex", gap: "10px", marginTop: "20px" }}>
-            <button 
-              onClick={() => setCropImageSrc(null)}
-              style={{ padding: "10px 20px", background: "transparent", color: "white", border: "1px solid rgba(255,255,255,0.3)", borderRadius: "8px", cursor: "pointer", fontFamily: "var(--font-outfit)" }}
-            >
-              Cancel
-            </button>
-            <button 
-              onClick={showCroppedImage}
-              className="glow-text-yellow"
-              style={{ padding: "10px 20px", background: "rgba(255,234,0,0.1)", color: "var(--neon-yellow)", border: "1px solid var(--neon-yellow)", borderRadius: "8px", cursor: "pointer", fontFamily: "var(--font-outfit)", fontWeight: "bold" }}
-            >
-              Crop & Save
-            </button>
+        <div className="auth-modal-overlay" role="dialog" aria-modal="true" aria-label="Crop Profile Photo">
+          <div className="auth-modal-sheet" style={{ maxWidth: "440px" }}>
+            <div className="auth-modal-header">
+              <div className="auth-modal-title-group">
+                <h2 style={{ fontSize: "1.08rem", fontWeight: 800, color: "var(--text-main)", margin: 0 }}>
+                  Crop Profile Photo
+                </h2>
+              </div>
+              <button type="button" className="auth-modal-close" onClick={() => setCropImageSrc(null)} aria-label="Close">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            </div>
+            <div className="auth-modal-body">
+              <div style={{ position: "relative", width: "100%", height: "340px", background: "#18181b", borderRadius: "12px", overflow: "hidden" }}>
+                <Cropper
+                  image={cropImageSrc}
+                  crop={crop}
+                  zoom={zoom}
+                  aspect={1}
+                  onCropChange={setCrop}
+                  onCropComplete={onCropComplete}
+                  onZoomChange={setZoom}
+                />
+              </div>
+            </div>
+            <div className="auth-modal-footer">
+              <button type="button" onClick={() => setCropImageSrc(null)} className="auth-btn-secondary">
+                Cancel
+              </button>
+              <button type="button" onClick={showCroppedImage} className="auth-btn-primary" style={{ flex: 1 }}>
+                Crop &amp; Save
+              </button>
+            </div>
           </div>
         </div>
       )}
 
-      {/* ================= PASSWORD CHANGE / FORGOT (OTP) MODAL ================= */}
+      {/* ================= UNIFIED PASSWORD CHANGE / RESET (OTP) MODAL ================= */}
       {showPwdModal && (
-        <div style={{
-          position: "fixed",
-          top: 0,
-          left: 0,
-          width: "100%",
-          height: "100%",
-          background: "rgba(0, 0, 0, 0.85)",
-          backdropFilter: "blur(8px)",
-          zIndex: 9999,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: "20px"
-        }}>
-          <div style={{
-            width: "100%",
-            maxWidth: "440px",
-            background: "#0a0a0a",
-            border: "1px solid var(--neon-yellow)",
-            borderRadius: "16px",
-            padding: "28px 24px",
-            boxShadow: "0 0 35px rgba(255, 234, 0, 0.25)",
-            position: "relative"
-          }}>
-            {/* Close Button */}
-            <button
-              type="button"
-              onClick={() => {
-                setShowPwdModal(false);
-                setPwdModalStep("request");
-                setOldPassword("");
-                setPwdError("");
-                setPwdMessage("");
-              }}
-              style={{
-                position: "absolute",
-                top: "14px",
-                right: "14px",
-                background: "transparent",
-                border: "none",
-                color: "var(--text-muted)",
-                fontSize: "1.2rem",
-                cursor: "pointer"
-              }}
-            >
-              ✕
-            </button>
+        <div
+          className="auth-modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="profile-pwd-modal-title"
+          onClick={() => {
+            setShowPwdModal(false);
+            setPwdModalStep("request");
+            setOldPassword("");
+            setPwdError("");
+            setPwdMessage("");
+          }}
+        >
+          <div className="auth-modal-sheet" style={{ maxWidth: "450px" }} onClick={(e) => e.stopPropagation()}>
+            {/* Sticky Header */}
+            <div className="auth-modal-header">
+              <div className="auth-modal-title-group">
+                <span className="auth-modal-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                </span>
+                <div>
+                  <h2 id="profile-pwd-modal-title" style={{ fontSize: "1.12rem", fontWeight: 800, color: "var(--text-main)", margin: 0 }}>
+                    {pwdModalMode === "with_old" ? "Change Password" : "Reset Password"}
+                  </h2>
+                  <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", margin: "2px 0 0" }}>
+                    {pwdModalStep === "request"
+                      ? "Step 1 of 2 — Send a 6-digit verification code"
+                      : "Step 2 of 2 — Enter code & set new password"}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="auth-modal-close"
+                aria-label="Close Password Modal"
+                onClick={() => {
+                  setShowPwdModal(false);
+                  setPwdModalStep("request");
+                  setOldPassword("");
+                  setPwdError("");
+                  setPwdMessage("");
+                }}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            </div>
 
-            <h3 style={{
-              color: "var(--neon-yellow)",
-              fontFamily: "var(--font-outfit)",
-              fontSize: "1.3rem",
-              marginTop: 0,
-              marginBottom: "8px",
-              textAlign: "center"
-            }}>
-              {pwdModalStep === "request" 
-                ? (pwdModalMode === "with_old" ? "Change Password" : "Forgot Password") 
-                : "Verify OTP & Set New Password"}
-            </h3>
+            {/* Scrollable Body */}
+            <div className="auth-modal-body custom-scrollbar">
+              {/* 2-Step Progress Indicator */}
+              <div className="auth-step-bars" aria-hidden="true">
+                <div className="auth-step-bar" data-done="true" />
+                <div className="auth-step-bar" data-done={pwdModalStep === "verify" ? "true" : undefined} />
+              </div>
 
-            {pwdError && (
-              <p style={{
-                color: "#ff4d4d",
-                fontSize: "0.85rem",
-                background: "rgba(255, 77, 77, 0.1)",
-                border: "1px solid #ff4d4d",
-                borderRadius: "8px",
-                padding: "8px 12px",
-                margin: "10px 0 15px",
-                textAlign: "center"
-              }}>
-                {pwdError}
-              </p>
-            )}
+              {pwdError && <p className="auth-alert auth-alert-error" style={{ marginBottom: 0 }}>{pwdError}</p>}
+              {pwdMessage && <p className="auth-alert auth-alert-success" style={{ marginBottom: 0 }}>{pwdMessage}</p>}
 
-            {pwdMessage && (
-              <p style={{
-                color: "#00FF80",
-                fontSize: "0.85rem",
-                background: "rgba(0, 255, 128, 0.1)",
-                border: "1px solid #00FF80",
-                borderRadius: "8px",
-                padding: "8px 12px",
-                margin: "10px 0 15px",
-                textAlign: "center"
-              }}>
-                {pwdMessage}
-              </p>
-            )}
-
-            {pwdModalStep === "request" ? (
-              /* STEP 1: Enter Old Password (or direct request) & Send OTP */
-              <form onSubmit={handleRequestPasswordOtp} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-                <p style={{ color: "var(--neon-white)", fontSize: "0.88rem", lineHeight: "1.4", margin: 0, textAlign: "center" }}>
-                  {pwdModalMode === "with_old" 
-                    ? "Enter your old password to verify your identity and send an OTP code." 
-                    : `We will send a 6-digit OTP code to ${regEmail || activeUser?.email}.`}
-                </p>
-
-                {pwdModalMode === "with_old" && (
-                  <div>
-                    <label style={{ fontSize: "0.82rem", color: "var(--text-muted)", display: "block", marginBottom: "6px" }}>
-                      Enter Old Password
-                    </label>
-                    <input 
-                      type="password" 
-                      placeholder="Enter your current password" 
-                      value={oldPassword}
-                      onChange={(e) => setOldPassword(e.target.value)}
-                      required
-                      style={{ width: "100%", padding: "12px 14px", borderRadius: "8px", background: "rgba(0,0,0,0.5)", border: "1px solid rgba(255,255,255,0.2)", color: "white", outline: "none", fontFamily: "var(--font-outfit)", fontSize: "0.95rem" }}
-                    />
-                    <div style={{ textAlign: "right", marginTop: "4px" }}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPwdModalMode("forgot");
-                          setOldPassword("");
-                          setPwdError("");
-                        }}
-                        style={{
-                          background: "none",
-                          border: "none",
-                          color: "var(--neon-yellow)",
-                          fontSize: "0.78rem",
-                          fontFamily: "var(--font-outfit)",
-                          cursor: "pointer",
-                          textDecoration: "underline",
-                          opacity: 0.85
-                        }}
-                      >
-                        Forgot old password? Send OTP directly
-                      </button>
-                    </div>
+              {pwdModalStep === "request" ? (
+                <form onSubmit={handleRequestPasswordOtp} className="auth-form">
+                  <div className="auth-otp-header-card">
+                    <span style={{ fontSize: "0.76rem", color: "var(--text-muted)" }}>
+                      6-digit verification code will be sent to
+                    </span>
+                    <span style={{ fontSize: "0.92rem", fontWeight: 800, color: "var(--text-main)", wordBreak: "break-all" }}>
+                      {regEmail || activeUser?.email}
+                    </span>
                   </div>
-                )}
 
-                <div style={{ display: "flex", gap: "10px", marginTop: "6px" }}>
-                  <button
-                    type="submit"
-                    disabled={isPwdLoading || (pwdModalMode === "with_old" && !oldPassword)}
-                    className="glow-text-yellow"
-                    style={{
-                      flex: 1,
-                      padding: "12px",
-                      background: (isPwdLoading || (pwdModalMode === "with_old" && !oldPassword)) ? "rgba(255,234,0,0.2)" : "var(--neon-yellow)",
-                      color: "#000",
-                      border: "none",
-                      borderRadius: "8px",
-                      fontFamily: "var(--font-outfit)",
-                      fontWeight: "bold",
-                      fontSize: "0.95rem",
-                      cursor: (isPwdLoading || (pwdModalMode === "with_old" && !oldPassword)) ? "not-allowed" : "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: "8px"
-                    }}
-                  >
-                    {isPwdLoading && <span className="heartist-spinner" style={{ borderColor: "#000", borderTopColor: "transparent" }} />}
-                    {isPwdLoading ? "Sending OTP..." : "Send OTP"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowPwdModal(false)}
-                    style={{
-                      padding: "12px 18px",
-                      background: "transparent",
-                      color: "var(--text-muted)",
-                      border: "1px solid rgba(255,255,255,0.2)",
-                      borderRadius: "8px",
-                      fontFamily: "var(--font-outfit)",
-                      fontSize: "0.95rem",
-                      cursor: "pointer"
-                    }}
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            ) : (
-              /* STEP 2: Enter 6-digit OTP, New Password & Confirm Password */
-              <form onSubmit={handleVerifyAndSetNewPassword} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-                {/* Target email and live countdown badge */}
-                <div style={{
-                  background: "rgba(255, 234, 0, 0.05)",
-                  border: "1px dashed rgba(255, 234, 0, 0.4)",
-                  borderRadius: "8px",
-                  padding: "10px 14px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between"
-                }}>
-                  <span style={{ fontSize: "0.82rem", color: "var(--neon-white)", fontFamily: "var(--font-outfit)" }}>
-                    Code sent to: <strong>{regEmail || activeUser?.email}</strong>
-                  </span>
-                  <span style={{
-                    fontSize: "0.8rem",
-                    fontWeight: "bold",
-                    color: pwdCodeExpiry > 30 ? "var(--neon-yellow)" : "#ff4d4d",
-                    fontFamily: "monospace"
-                  }}>
-                    {pwdCodeExpiry > 0 ? `Expires: ${formatTime(pwdCodeExpiry)}` : "Expired"}
-                  </span>
-                </div>
-
-                {/* 6-Digit OTP input */}
-                <div>
-                  <label style={{ fontSize: "0.82rem", color: "var(--text-muted)", display: "block", marginBottom: "6px" }}>
-                    Enter 6-Digit OTP Code
-                  </label>
-                  <input 
-                    type="text" 
-                    inputMode="numeric"
-                    placeholder="000000" 
-                    maxLength={6}
-                    value={pwdOtpCode}
-                    onChange={(e) => setPwdOtpCode(e.target.value.replace(/\D/g, ""))}
-                    required
-                    style={{ 
-                      width: "100%", 
-                      padding: "12px 14px", 
-                      textAlign: "center", 
-                      letterSpacing: "10px", 
-                      fontFamily: "monospace, var(--font-outfit)", 
-                      fontWeight: "bold", 
-                      borderRadius: "8px", 
-                      background: "rgba(0,0,0,0.5)", 
-                      border: pwdOtpCode.length === 6 ? "1px solid var(--neon-yellow)" : "1px solid rgba(255,255,255,0.25)", 
-                      color: "var(--neon-yellow)", 
-                      outline: "none", 
-                      fontSize: "1.6rem",
-                      boxShadow: pwdOtpCode.length === 6 ? "0 0 15px rgba(255, 234, 0, 0.2)" : "none"
-                    }}
-                  />
-                </div>
-
-                {/* Resend Action Box */}
-                <div style={{
-                  background: "rgba(255, 255, 255, 0.03)",
-                  border: "1px solid rgba(255, 255, 255, 0.1)",
-                  borderRadius: "8px",
-                  padding: "8px 12px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: "10px"
-                }}>
-                  <span style={{ fontSize: "0.8rem", color: "var(--neon-white)", fontFamily: "var(--font-outfit)" }}>
-                    Didn&apos;t get the code?
-                  </span>
-                  <button
-                    type="button"
-                    disabled={pwdResendCooldown > 0 || isPwdResending}
-                    onClick={handleResendPasswordOtp}
-                    style={{
-                      background: pwdResendCooldown > 0 || isPwdResending ? "rgba(255, 255, 255, 0.05)" : "rgba(255, 234, 0, 0.12)",
-                      border: pwdResendCooldown > 0 || isPwdResending ? "1px solid rgba(255, 255, 255, 0.15)" : "1px solid var(--neon-yellow)",
-                      borderRadius: "6px",
-                      padding: "5px 10px",
-                      color: pwdResendCooldown > 0 || isPwdResending ? "var(--text-muted)" : "var(--neon-yellow)",
-                      fontSize: "0.78rem",
-                      fontFamily: "var(--font-outfit)",
-                      fontWeight: "bold",
-                      cursor: pwdResendCooldown > 0 || isPwdResending ? "not-allowed" : "pointer"
-                    }}
-                  >
-                    {isPwdResending ? "Sending..." : pwdResendCooldown > 0 ? `Resend in ${pwdResendCooldown}s` : "Resend Code"}
-                  </button>
-                </div>
-
-                {/* New Password */}
-                <div>
-                  <label style={{ fontSize: "0.82rem", color: "var(--text-muted)", display: "block", marginBottom: "6px" }}>
-                    Enter New Password (min. 8 chars, strong)
-                  </label>
-                  <input 
-                    type="password" 
-                    placeholder="At least 8 characters (strong)" 
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    required
-                    style={{ width: "100%", padding: "12px 14px", borderRadius: "8px", background: "rgba(0,0,0,0.5)", border: "1px solid rgba(255,255,255,0.2)", color: "white", outline: "none", fontFamily: "var(--font-outfit)", fontSize: "0.95rem" }}
-                  />
-
-                  {/* Live Password Strength Criteria */}
-                  {newPassword.length > 0 && (
-                    <div style={{
-                      display: "grid",
-                      gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))",
-                      gap: "6px",
-                      background: "rgba(0,0,0,0.35)",
-                      padding: "8px 12px",
-                      borderRadius: "8px",
-                      border: "1px solid rgba(255,255,255,0.08)",
-                      marginTop: "6px"
-                    }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.74rem", color: newPassValidation.criteria.hasMinLength ? "#00FF88" : "rgba(255,255,255,0.4)" }}>
-                        {newPassValidation.criteria.hasMinLength ? <CriteriaCheck /> : <CriteriaDot />}
-                        <span>8+ characters</span>
+                  {pwdModalMode === "with_old" && (
+                    <div className="auth-field">
+                      <div className="auth-label-row">
+                        <label htmlFor="profile-old-pwd" className="auth-label">
+                          Current Password
+                        </label>
+                        <button
+                          type="button"
+                          className="auth-link-btn"
+                          onClick={() => {
+                            setPwdModalMode("forgot");
+                            setOldPassword("");
+                            setPwdError("");
+                          }}
+                        >
+                          Forgot password?
+                        </button>
                       </div>
-                      <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.74rem", color: newPassValidation.criteria.hasUpper ? "#00FF88" : "rgba(255,255,255,0.4)" }}>
-                        {newPassValidation.criteria.hasUpper ? <CriteriaCheck /> : <CriteriaDot />}
-                        <span>Big letter (A-Z)</span>
-                      </div>
-                      <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.74rem", color: newPassValidation.criteria.hasLower ? "#00FF88" : "rgba(255,255,255,0.4)" }}>
-                        {newPassValidation.criteria.hasLower ? <CriteriaCheck /> : <CriteriaDot />}
-                        <span>Small letter (a-z)</span>
-                      </div>
-                      <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.74rem", color: newPassValidation.criteria.hasNumber ? "#00FF88" : "rgba(255,255,255,0.4)" }}>
-                        {newPassValidation.criteria.hasNumber ? <CriteriaCheck /> : <CriteriaDot />}
-                        <span>Number (0-9)</span>
-                      </div>
-                      <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.74rem", color: newPassValidation.criteria.hasUniqueKey ? "#00FF88" : "rgba(255,255,255,0.4)" }}>
-                        {newPassValidation.criteria.hasUniqueKey ? <CriteriaCheck /> : <CriteriaDot />}
-                        <span>Unique key (_, -, @, #)</span>
+                      <div className="auth-input-wrap">
+                        <input
+                          id="profile-old-pwd"
+                          type={showOldPwd ? "text" : "password"}
+                          autoComplete="current-password"
+                          placeholder="Enter your current password"
+                          value={oldPassword}
+                          onChange={(e) => setOldPassword(e.target.value)}
+                          required
+                          autoFocus
+                          className="auth-input auth-input-pwd"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowOldPwd(!showOldPwd)}
+                          className="auth-eye-btn"
+                          aria-label={showOldPwd ? "Hide current password" : "Show current password"}
+                        >
+                          <PasswordEye show={showOldPwd} />
+                        </button>
                       </div>
                     </div>
                   )}
-                </div>
 
-                {/* Confirm New Password */}
-                <div>
-                  <label style={{ fontSize: "0.82rem", color: "var(--text-muted)", display: "block", marginBottom: "6px" }}>
-                    Confirm Password
-                  </label>
-                  <input 
-                    type="password" 
-                    placeholder="Repeat new password" 
-                    value={confirmNewPassword}
-                    onChange={(e) => setConfirmNewPassword(e.target.value)}
-                    required
-                    style={{ width: "100%", padding: "12px 14px", borderRadius: "8px", background: "rgba(0,0,0,0.5)", border: confirmNewPassword && newPassword !== confirmNewPassword ? "1px solid #FF4D4D" : "1px solid rgba(255,255,255,0.2)", color: "white", outline: "none", fontFamily: "var(--font-outfit)", fontSize: "0.95rem" }}
-                  />
-                </div>
+                  <div style={{ display: "flex", gap: "10px", marginTop: "4px" }}>
+                    <button
+                      type="button"
+                      onClick={() => setShowPwdModal(false)}
+                      className="auth-btn-secondary"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={isPwdLoading || (pwdModalMode === "with_old" && !oldPassword)}
+                      className="auth-btn-primary"
+                      style={{ flex: 1 }}
+                    >
+                      {isPwdLoading && <span className="heartist-spinner" style={{ borderColor: "rgba(0,0,0,0.2)", borderTopColor: "#111" }} />}
+                      {isPwdLoading ? "Sending Code..." : "Send 6-Digit Code"}
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <form onSubmit={handleVerifyAndSetNewPassword} className="auth-form">
+                  <div className="auth-otp-header-card">
+                    <span style={{ fontSize: "0.76rem", color: "var(--text-muted)" }}>
+                      6-digit verification code sent to
+                    </span>
+                    <span style={{ fontSize: "0.94rem", fontWeight: 800, color: "var(--text-main)", wordBreak: "break-all" }}>
+                      {regEmail || activeUser?.email}
+                    </span>
+                    <span className="auth-timer-pill" data-expired={pwdCodeExpiry === 0 ? "true" : undefined}>
+                      {pwdCodeExpiry > 0 ? `Expires in ${formatTime(pwdCodeExpiry)}` : "Code Expired"}
+                    </span>
+                  </div>
 
-                <div style={{ display: "flex", gap: "10px", marginTop: "6px" }}>
-                  <button
-                    type="submit"
-                    disabled={isPwdLoading || pwdOtpCode.length !== 6 || !newPassValidation.isValid || newPassword !== confirmNewPassword || pwdCodeExpiry === 0}
-                    className="glow-text-yellow"
-                    style={{
-                      flex: 1,
-                      padding: "12px",
-                      background: isPwdLoading ? "rgba(255,234,0,0.2)" : "var(--neon-yellow)",
-                      color: "#000",
-                      border: "none",
-                      borderRadius: "8px",
-                      fontFamily: "var(--font-outfit)",
-                      fontWeight: "bold",
-                      fontSize: "0.95rem",
-                      cursor: (isPwdLoading || pwdOtpCode.length !== 6 || !newPassValidation.isValid || newPassword !== confirmNewPassword || pwdCodeExpiry === 0) ? "not-allowed" : "pointer",
-                      opacity: (pwdOtpCode.length !== 6 || !newPassValidation.isValid || newPassword !== confirmNewPassword || pwdCodeExpiry === 0) ? 0.5 : 1,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: "8px"
-                    }}
-                  >
-                    {isPwdLoading && <span className="heartist-spinner" style={{ borderColor: "#000", borderTopColor: "transparent" }} />}
-                    {isPwdLoading ? "Verifying..." : "Verify OTP & Update Password"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPwdModalStep("request")}
-                    style={{
-                      padding: "12px 16px",
-                      background: "transparent",
-                      color: "var(--text-muted)",
-                      border: "1px solid rgba(255,255,255,0.2)",
-                      borderRadius: "8px",
-                      fontFamily: "var(--font-outfit)",
-                      fontSize: "0.95rem",
-                      cursor: "pointer"
-                    }}
-                  >
-                    Back
-                  </button>
-                </div>
-              </form>
-            )}
+                  {/* Familiar 6-Box OTP Input */}
+                  <div className="auth-field">
+                    <label className="auth-label" style={{ textAlign: "center" }}>
+                      Enter 6-Digit Code
+                    </label>
+                    <OtpCodeInput
+                      value={pwdOtpCode}
+                      onChange={setPwdOtpCode}
+                      disabled={pwdCodeExpiry === 0 || isPwdLoading}
+                      isExpired={pwdCodeExpiry === 0}
+                      autoFocus
+                      ariaLabel="Password change 6-digit OTP code"
+                    />
+                  </div>
+
+                  <div className="auth-resend-bar">
+                    <span style={{ fontSize: "0.79rem", color: "var(--text-muted)" }}>
+                      Didn&apos;t receive the code?
+                    </span>
+                    <button
+                      type="button"
+                      disabled={pwdResendCooldown > 0 || isPwdResending}
+                      onClick={handleResendPasswordOtp}
+                      className="auth-link-btn"
+                      style={{
+                        opacity: pwdResendCooldown > 0 || isPwdResending ? 0.5 : 1,
+                        cursor: pwdResendCooldown > 0 || isPwdResending ? "not-allowed" : "pointer",
+                      }}
+                    >
+                      {isPwdResending ? "Sending..." : pwdResendCooldown > 0 ? `Resend in ${pwdResendCooldown}s` : "Resend Code"}
+                    </button>
+                  </div>
+
+                  <div className="auth-field">
+                    <label htmlFor="profile-new-pwd" className="auth-label">
+                      New Password
+                    </label>
+                    <div className="auth-input-wrap">
+                      <input
+                        id="profile-new-pwd"
+                        type={showNewPwd ? "text" : "password"}
+                        autoComplete="new-password"
+                        placeholder="Minimum 8 characters"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        required
+                        className="auth-input auth-input-pwd"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPwd(!showNewPwd)}
+                        className="auth-eye-btn"
+                        aria-label={showNewPwd ? "Hide new password" : "Show new password"}
+                      >
+                        <PasswordEye show={showNewPwd} />
+                      </button>
+                    </div>
+
+                    {newPassword.length > 0 && (
+                      <div className="auth-pwd-criteria">
+                        <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.74rem", color: newPassValidation.criteria.hasMinLength ? "#16a34a" : "var(--text-muted)" }}>
+                          {newPassValidation.criteria.hasMinLength ? <CriteriaCheck /> : <CriteriaDot />}
+                          <span>8+ characters</span>
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.74rem", color: newPassValidation.criteria.hasUpper ? "#16a34a" : "var(--text-muted)" }}>
+                          {newPassValidation.criteria.hasUpper ? <CriteriaCheck /> : <CriteriaDot />}
+                          <span>Big letter (A-Z)</span>
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.74rem", color: newPassValidation.criteria.hasLower ? "#16a34a" : "var(--text-muted)" }}>
+                          {newPassValidation.criteria.hasLower ? <CriteriaCheck /> : <CriteriaDot />}
+                          <span>Small letter (a-z)</span>
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.74rem", color: newPassValidation.criteria.hasNumber ? "#16a34a" : "var(--text-muted)" }}>
+                          {newPassValidation.criteria.hasNumber ? <CriteriaCheck /> : <CriteriaDot />}
+                          <span>Number (0-9)</span>
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.74rem", color: newPassValidation.criteria.hasUniqueKey ? "#16a34a" : "var(--text-muted)" }}>
+                          {newPassValidation.criteria.hasUniqueKey ? <CriteriaCheck /> : <CriteriaDot />}
+                          <span>Symbol (_, -, @, #)</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="auth-field">
+                    <label htmlFor="profile-confirm-new-pwd" className="auth-label">
+                      Confirm New Password
+                    </label>
+                    <div className="auth-input-wrap">
+                      <input
+                        id="profile-confirm-new-pwd"
+                        type={showConfirmNewPwd ? "text" : "password"}
+                        autoComplete="new-password"
+                        placeholder="Re-enter new password"
+                        value={confirmNewPassword}
+                        onChange={(e) => setConfirmNewPassword(e.target.value)}
+                        required
+                        className="auth-input auth-input-pwd"
+                        style={{
+                          borderColor:
+                            confirmNewPassword && newPassword !== confirmNewPassword
+                              ? "#ef4444"
+                              : confirmNewPassword && newPassword === confirmNewPassword
+                                ? "#16a34a"
+                                : undefined,
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmNewPwd(!showConfirmNewPwd)}
+                        className="auth-eye-btn"
+                        aria-label={showConfirmNewPwd ? "Hide confirm password" : "Show confirm password"}
+                      >
+                        <PasswordEye show={showConfirmNewPwd} />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div style={{ display: "flex", gap: "10px", marginTop: "4px" }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPwdModalStep("request");
+                        setPwdError("");
+                        setPwdMessage("");
+                      }}
+                      className="auth-btn-secondary"
+                    >
+                      Back
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={isPwdLoading || pwdOtpCode.length !== 6 || !newPassValidation.isValid || newPassword !== confirmNewPassword || pwdCodeExpiry === 0}
+                      className="auth-btn-primary"
+                      style={{ flex: 1 }}
+                    >
+                      {isPwdLoading && <span className="heartist-spinner" style={{ borderColor: "rgba(0,0,0,0.2)", borderTopColor: "#111" }} />}
+                      {isPwdLoading ? "Updating..." : "Update Password"}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
           </div>
         </div>
       )}
 
-      {/* ================= CHANGE EMAIL ADDRESS (OTP) MODAL ================= */}
+      {/* ================= UNIFIED CHANGE EMAIL ADDRESS (OTP) MODAL ================= */}
       {showChangeEmailModal && (
-        <div style={{
-          position: "fixed",
-          top: 0,
-          left: 0,
-          width: "100%",
-          height: "100%",
-          background: "rgba(0, 0, 0, 0.85)",
-          backdropFilter: "blur(8px)",
-          zIndex: 9999,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: "20px"
-        }}>
-          <div style={{
-            width: "100%",
-            maxWidth: "440px",
-            background: "#0a0a0a",
-            border: "1px solid var(--neon-yellow)",
-            borderRadius: "16px",
-            padding: "28px 24px",
-            boxShadow: "0 0 35px rgba(255, 234, 0, 0.25)",
-            position: "relative"
-          }}>
-            {/* Close Button */}
-            <button
-              type="button"
-              onClick={() => {
-                setShowChangeEmailModal(false);
-                setChangeEmailStep("request");
-                setChangeEmailError("");
-                setChangeEmailMessage("");
-              }}
-              style={{
-                position: "absolute",
-                top: "14px",
-                right: "14px",
-                background: "transparent",
-                border: "none",
-                color: "var(--text-muted)",
-                fontSize: "1.2rem",
-                cursor: "pointer"
-              }}
-            >
-              ✕
-            </button>
-
-            <h3 style={{
-              color: "var(--neon-yellow)",
-              fontFamily: "var(--font-outfit)",
-              fontSize: "1.3rem",
-              marginTop: 0,
-              marginBottom: "8px",
-              textAlign: "center"
-            }}>
-              {changeEmailStep === "request" ? "Change Email Address" : "Verify New Email OTP"}
-            </h3>
-
-            {changeEmailError && (
-              <p style={{
-                color: "#ff4d4d",
-                fontSize: "0.85rem",
-                background: "rgba(255, 77, 77, 0.1)",
-                border: "1px solid #ff4d4d",
-                borderRadius: "8px",
-                padding: "8px 12px",
-                margin: "10px 0 15px",
-                textAlign: "center"
-              }}>
-                {changeEmailError}
-              </p>
-            )}
-
-            {changeEmailMessage && (
-              <p style={{
-                color: "#00FF80",
-                fontSize: "0.85rem",
-                background: "rgba(0, 255, 128, 0.1)",
-                border: "1px solid #00FF80",
-                borderRadius: "8px",
-                padding: "8px 12px",
-                margin: "10px 0 15px",
-                textAlign: "center"
-              }}>
-                {changeEmailMessage}
-              </p>
-            )}
-
-            {changeEmailStep === "request" ? (
-              /* STEP 1: Verify Password & Enter New Email */
-              <form onSubmit={handleRequestChangeEmail} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-                <p style={{ color: "var(--neon-white)", fontSize: "0.88rem", lineHeight: "1.4", margin: 0, textAlign: "center" }}>
-                  Confirm your current password and enter your new email to receive a 6-digit verification code.
-                </p>
-
-                {/* Current Email Display */}
+        <div
+          className="auth-modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="profile-email-modal-title"
+          onClick={() => {
+            setShowChangeEmailModal(false);
+            setChangeEmailStep("request");
+            setChangeEmailError("");
+            setChangeEmailMessage("");
+          }}
+        >
+          <div className="auth-modal-sheet" style={{ maxWidth: "450px" }} onClick={(e) => e.stopPropagation()}>
+            {/* Sticky Header */}
+            <div className="auth-modal-header">
+              <div className="auth-modal-title-group">
+                <span className="auth-modal-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="2" y="4" width="20" height="16" rx="2" />
+                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                  </svg>
+                </span>
                 <div>
-                  <label style={{ fontSize: "0.82rem", color: "var(--text-muted)", display: "block", marginBottom: "6px" }}>
-                    Current Email
-                  </label>
-                  <input 
-                    type="text" 
-                    value={regEmail}
-                    disabled
-                    style={{ width: "100%", padding: "12px 14px", borderRadius: "8px", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.15)", color: "rgba(255,255,255,0.7)", outline: "none", fontFamily: "var(--font-outfit)", fontSize: "0.95rem" }}
-                  />
+                  <h2 id="profile-email-modal-title" style={{ fontSize: "1.12rem", fontWeight: 800, color: "var(--text-main)", margin: 0 }}>
+                    Change Email Address
+                  </h2>
+                  <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", margin: "2px 0 0" }}>
+                    {changeEmailStep === "request"
+                      ? "Step 1 of 2 — Confirm password & enter new email"
+                      : "Step 2 of 2 — Verify 6-digit code sent to new email"}
+                  </p>
                 </div>
+              </div>
+              <button
+                type="button"
+                className="auth-modal-close"
+                aria-label="Close Change Email Modal"
+                onClick={() => {
+                  setShowChangeEmailModal(false);
+                  setChangeEmailStep("request");
+                  setChangeEmailError("");
+                  setChangeEmailMessage("");
+                }}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            </div>
 
-                {/* Current Password (No emoji buttons) */}
-                <div>
-                  <label style={{ fontSize: "0.82rem", color: "var(--text-muted)", display: "block", marginBottom: "6px" }}>
-                    Current Password
-                  </label>
-                  <input 
-                    type="password" 
-                    placeholder="Enter your current password" 
-                    value={changeCurrentPassword}
-                    onChange={(e) => setChangeCurrentPassword(e.target.value)}
-                    required
-                    style={{ width: "100%", padding: "12px 14px", borderRadius: "8px", background: "rgba(0,0,0,0.5)", border: "1px solid rgba(255,255,255,0.2)", color: "white", outline: "none", fontFamily: "var(--font-outfit)", fontSize: "0.95rem" }}
-                  />
-                </div>
+            {/* Scrollable Body */}
+            <div className="auth-modal-body custom-scrollbar">
+              {/* 2-Step Progress Indicator */}
+              <div className="auth-step-bars" aria-hidden="true">
+                <div className="auth-step-bar" data-done="true" />
+                <div className="auth-step-bar" data-done={changeEmailStep === "verify" ? "true" : undefined} />
+              </div>
 
-                {/* New Email Address */}
-                <div>
-                  <label style={{ fontSize: "0.82rem", color: "var(--text-muted)", display: "block", marginBottom: "6px" }}>
-                    New Email Address
-                  </label>
-                  <input 
-                    type="email" 
-                    placeholder="newemail@example.com" 
-                    value={changeNewEmail}
-                    onChange={(e) => setChangeNewEmail(e.target.value)}
-                    required
-                    style={{ width: "100%", padding: "12px 14px", borderRadius: "8px", background: "rgba(0,0,0,0.5)", border: "1px solid rgba(255,255,255,0.2)", color: "white", outline: "none", fontFamily: "var(--font-outfit)", fontSize: "0.95rem" }}
-                  />
-                </div>
+              {changeEmailError && <p className="auth-alert auth-alert-error" style={{ marginBottom: 0 }}>{changeEmailError}</p>}
+              {changeEmailMessage && <p className="auth-alert auth-alert-success" style={{ marginBottom: 0 }}>{changeEmailMessage}</p>}
 
-                <div style={{ display: "flex", gap: "10px", marginTop: "6px" }}>
-                  <button
-                    type="submit"
-                    disabled={isChangeEmailLoading || !changeCurrentPassword || !changeNewEmail.trim()}
-                    className="glow-text-yellow"
-                    style={{
-                      flex: 1,
-                      padding: "12px",
-                      background: isChangeEmailLoading ? "rgba(255,234,0,0.2)" : "var(--neon-yellow)",
-                      color: "#000",
-                      border: "none",
-                      borderRadius: "8px",
-                      fontFamily: "var(--font-outfit)",
-                      fontWeight: "bold",
-                      fontSize: "0.95rem",
-                      cursor: isChangeEmailLoading ? "not-allowed" : "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: "8px"
-                    }}
-                  >
-                    {isChangeEmailLoading && <span className="heartist-spinner" style={{ borderColor: "#000", borderTopColor: "transparent" }} />}
-                    {isChangeEmailLoading ? "Sending OTP..." : "Send OTP to New Email"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowChangeEmailModal(false)}
-                    style={{
-                      padding: "12px 18px",
-                      background: "transparent",
-                      color: "var(--text-muted)",
-                      border: "1px solid rgba(255,255,255,0.2)",
-                      borderRadius: "8px",
-                      fontFamily: "var(--font-outfit)",
-                      fontSize: "0.95rem",
-                      cursor: "pointer"
-                    }}
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            ) : (
-              /* STEP 2: Enter 6-digit OTP sent to new email */
-              <form onSubmit={handleVerifyAndConfirmEmailChange} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-                {/* Target email and live countdown badge */}
-                <div style={{
-                  background: "rgba(255, 234, 0, 0.05)",
-                  border: "1px dashed rgba(255, 234, 0, 0.4)",
-                  borderRadius: "8px",
-                  padding: "10px 14px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between"
-                }}>
-                  <span style={{ fontSize: "0.82rem", color: "var(--neon-white)", fontFamily: "var(--font-outfit)" }}>
-                    Code sent to: <strong>{changeNewEmail}</strong>
-                  </span>
-                  <span style={{
-                    fontSize: "0.8rem",
-                    fontWeight: "bold",
-                    color: changeEmailCodeExpiry > 30 ? "var(--neon-yellow)" : "#ff4d4d",
-                    fontFamily: "monospace"
-                  }}>
-                    {changeEmailCodeExpiry > 0 ? `Expires: ${formatTime(changeEmailCodeExpiry)}` : "Expired"}
-                  </span>
-                </div>
+              {changeEmailStep === "request" ? (
+                <form onSubmit={handleRequestChangeEmail} className="auth-form">
+                  <div className="auth-verified-chip">
+                    <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+                      <span style={{ fontSize: "0.72rem", color: "#16a34a", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                        Current Email
+                      </span>
+                      <span style={{ fontSize: "0.88rem", color: "var(--text-main)", fontWeight: 700, wordBreak: "break-all" }}>
+                        {regEmail}
+                      </span>
+                    </div>
+                  </div>
 
-                {/* 6-Digit OTP input */}
-                <div>
-                  <label style={{ fontSize: "0.82rem", color: "var(--text-muted)", display: "block", marginBottom: "6px" }}>
-                    Enter 6-Digit OTP Code
-                  </label>
-                  <input 
-                    type="text" 
-                    inputMode="numeric"
-                    placeholder="000000" 
-                    maxLength={6}
-                    value={changeEmailCode}
-                    onChange={(e) => setChangeEmailCode(e.target.value.replace(/\D/g, ""))}
-                    required
-                    style={{ 
-                      width: "100%", 
-                      padding: "12px 14px", 
-                      textAlign: "center", 
-                      letterSpacing: "10px", 
-                      fontFamily: "monospace, var(--font-outfit)", 
-                      fontWeight: "bold", 
-                      borderRadius: "8px", 
-                      background: "rgba(0,0,0,0.5)", 
-                      border: changeEmailCode.length === 6 ? "1px solid var(--neon-yellow)" : "1px solid rgba(255,255,255,0.25)", 
-                      color: "var(--neon-yellow)", 
-                      outline: "none", 
-                      fontSize: "1.6rem",
-                      boxShadow: changeEmailCode.length === 6 ? "0 0 15px rgba(255, 234, 0, 0.2)" : "none"
-                    }}
-                  />
-                </div>
+                  <div className="auth-field">
+                    <label htmlFor="profile-change-email-pwd" className="auth-label">
+                      Current Password
+                    </label>
+                    <div className="auth-input-wrap">
+                      <input
+                        id="profile-change-email-pwd"
+                        type={showChangeEmailPwd ? "text" : "password"}
+                        autoComplete="current-password"
+                        placeholder="Enter your current password"
+                        value={changeCurrentPassword}
+                        onChange={(e) => setChangeCurrentPassword(e.target.value)}
+                        required
+                        autoFocus
+                        className="auth-input auth-input-pwd"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowChangeEmailPwd(!showChangeEmailPwd)}
+                        className="auth-eye-btn"
+                        aria-label={showChangeEmailPwd ? "Hide current password" : "Show current password"}
+                      >
+                        <PasswordEye show={showChangeEmailPwd} />
+                      </button>
+                    </div>
+                  </div>
 
-                {/* Resend Action Box */}
-                <div style={{
-                  background: "rgba(255, 255, 255, 0.03)",
-                  border: "1px solid rgba(255, 255, 255, 0.1)",
-                  borderRadius: "8px",
-                  padding: "8px 12px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: "10px"
-                }}>
-                  <span style={{ fontSize: "0.8rem", color: "var(--neon-white)", fontFamily: "var(--font-outfit)" }}>
-                    Didn&apos;t get the code?
-                  </span>
-                  <button
-                    type="button"
-                    disabled={changeEmailResendCooldown > 0 || isChangeEmailResending}
-                    onClick={handleResendChangeEmailOtp}
-                    style={{
-                      background: changeEmailResendCooldown > 0 || isChangeEmailResending ? "rgba(255, 255, 255, 0.05)" : "rgba(255, 234, 0, 0.12)",
-                      border: changeEmailResendCooldown > 0 || isChangeEmailResending ? "1px solid rgba(255, 255, 255, 0.15)" : "1px solid var(--neon-yellow)",
-                      borderRadius: "6px",
-                      padding: "5px 10px",
-                      color: changeEmailResendCooldown > 0 || isChangeEmailResending ? "var(--text-muted)" : "var(--neon-yellow)",
-                      fontSize: "0.78rem",
-                      fontFamily: "var(--font-outfit)",
-                      fontWeight: "bold",
-                      cursor: changeEmailResendCooldown > 0 || isChangeEmailResending ? "not-allowed" : "pointer"
-                    }}
-                  >
-                    {isChangeEmailResending ? "Sending..." : changeEmailResendCooldown > 0 ? `Resend in ${changeEmailResendCooldown}s` : "Resend Code"}
-                  </button>
-                </div>
+                  <div className="auth-field">
+                    <label htmlFor="profile-change-new-email" className="auth-label">
+                      New Email Address
+                    </label>
+                    <input
+                      id="profile-change-new-email"
+                      type="email"
+                      autoComplete="email"
+                      placeholder="new@gmail.com"
+                      value={changeNewEmail}
+                      onChange={(e) => setChangeNewEmail(e.target.value)}
+                      required
+                      className="auth-input"
+                    />
+                    <span style={{ fontSize: "0.75rem", color: "var(--text-muted)", lineHeight: 1.4 }}>
+                      We&apos;ll send a 6-digit verification code to confirm this new email address.
+                    </span>
+                  </div>
 
-                <div style={{ display: "flex", gap: "10px", marginTop: "6px" }}>
-                  <button
-                    type="submit"
-                    disabled={isChangeEmailLoading || changeEmailCode.length !== 6 || changeEmailCodeExpiry === 0}
-                    className="glow-text-yellow"
-                    style={{
-                      flex: 1,
-                      padding: "12px",
-                      background: isChangeEmailLoading ? "rgba(255,234,0,0.2)" : "var(--neon-yellow)",
-                      color: "#000",
-                      border: "none",
-                      borderRadius: "8px",
-                      fontFamily: "var(--font-outfit)",
-                      fontWeight: "bold",
-                      fontSize: "0.95rem",
-                      cursor: (isChangeEmailLoading || changeEmailCode.length !== 6 || changeEmailCodeExpiry === 0) ? "not-allowed" : "pointer",
-                      opacity: (changeEmailCode.length !== 6 || changeEmailCodeExpiry === 0) ? 0.5 : 1,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: "8px"
-                    }}
-                  >
-                    {isChangeEmailLoading && <span className="heartist-spinner" style={{ borderColor: "#000", borderTopColor: "transparent" }} />}
-                    {isChangeEmailLoading ? "Verifying..." : "Verify OTP & Update Email"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setChangeEmailStep("request")}
-                    style={{
-                      padding: "12px 16px",
-                      background: "transparent",
-                      color: "var(--text-muted)",
-                      border: "1px solid rgba(255,255,255,0.2)",
-                      borderRadius: "8px",
-                      fontFamily: "var(--font-outfit)",
-                      fontSize: "0.95rem",
-                      cursor: "pointer"
-                    }}
-                  >
-                    Back
-                  </button>
-                </div>
-              </form>
-            )}
+                  <div style={{ display: "flex", gap: "10px", marginTop: "4px" }}>
+                    <button
+                      type="button"
+                      onClick={() => setShowChangeEmailModal(false)}
+                      className="auth-btn-secondary"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={isChangeEmailLoading || !changeCurrentPassword || !changeNewEmail.trim()}
+                      className="auth-btn-primary"
+                      style={{ flex: 1 }}
+                    >
+                      {isChangeEmailLoading && <span className="heartist-spinner" style={{ borderColor: "rgba(0,0,0,0.2)", borderTopColor: "#111" }} />}
+                      {isChangeEmailLoading ? "Sending Code..." : "Send 6-Digit Code"}
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <form onSubmit={handleVerifyAndConfirmEmailChange} className="auth-form">
+                  <div className="auth-otp-header-card">
+                    <span style={{ fontSize: "0.76rem", color: "var(--text-muted)" }}>
+                      6-digit verification code sent to
+                    </span>
+                    <span style={{ fontSize: "0.94rem", fontWeight: 800, color: "var(--text-main)", wordBreak: "break-all" }}>
+                      {changeNewEmail}
+                    </span>
+                    <span className="auth-timer-pill" data-expired={changeEmailCodeExpiry === 0 ? "true" : undefined}>
+                      {changeEmailCodeExpiry > 0 ? `Expires in ${formatTime(changeEmailCodeExpiry)}` : "Code Expired"}
+                    </span>
+                  </div>
+
+                  {/* Familiar 6-Box OTP Input */}
+                  <div className="auth-field">
+                    <label className="auth-label" style={{ textAlign: "center" }}>
+                      Enter 6-Digit Code
+                    </label>
+                    <OtpCodeInput
+                      value={changeEmailCode}
+                      onChange={setChangeEmailCode}
+                      disabled={changeEmailCodeExpiry === 0 || isChangeEmailLoading}
+                      isExpired={changeEmailCodeExpiry === 0}
+                      autoFocus
+                      ariaLabel="Change email 6-digit OTP code"
+                    />
+                  </div>
+
+                  <div className="auth-resend-bar">
+                    <span style={{ fontSize: "0.79rem", color: "var(--text-muted)" }}>
+                      Didn&apos;t receive the code?
+                    </span>
+                    <button
+                      type="button"
+                      disabled={changeEmailResendCooldown > 0 || isChangeEmailResending}
+                      onClick={handleResendChangeEmailOtp}
+                      className="auth-link-btn"
+                      style={{
+                        opacity: changeEmailResendCooldown > 0 || isChangeEmailResending ? 0.5 : 1,
+                        cursor: changeEmailResendCooldown > 0 || isChangeEmailResending ? "not-allowed" : "pointer",
+                      }}
+                    >
+                      {isChangeEmailResending ? "Sending..." : changeEmailResendCooldown > 0 ? `Resend in ${changeEmailResendCooldown}s` : "Resend Code"}
+                    </button>
+                  </div>
+
+                  <div style={{ display: "flex", gap: "10px", marginTop: "4px" }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setChangeEmailStep("request");
+                        setChangeEmailError("");
+                        setChangeEmailMessage("");
+                      }}
+                      className="auth-btn-secondary"
+                    >
+                      Back
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={isChangeEmailLoading || changeEmailCode.length !== 6 || changeEmailCodeExpiry === 0}
+                      className="auth-btn-primary"
+                      style={{ flex: 1 }}
+                    >
+                      {isChangeEmailLoading && <span className="heartist-spinner" style={{ borderColor: "rgba(0,0,0,0.2)", borderTopColor: "#111" }} />}
+                      {isChangeEmailLoading ? "Updating..." : "Confirm New Email"}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
           </div>
         </div>
       )}
 
-      {/* DELETE ACCOUNT CONFIRMATION MODAL */}
+      {/* DELETE ACCOUNT CONFIRMATION MODAL (Calibrated for Dark & Light Mode) */}
       {showDeleteModal && (
-        <div style={{
-          position: "fixed",
-          top: 0,
-          left: 0,
-          width: "100%",
-          height: "100%",
-          background: "rgba(0, 0, 0, 0.88)",
-          backdropFilter: "blur(10px)",
-          zIndex: 9999,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: "20px"
-        }}>
-          <div style={{
-            background: "#111111",
-            border: "1px solid rgba(239, 68, 68, 0.4)",
-            boxShadow: "0 10px 40px rgba(0, 0, 0, 0.95), 0 0 35px rgba(239, 68, 68, 0.15)",
-            borderRadius: "16px",
-            padding: "28px 24px",
-            width: "100%",
-            maxWidth: "440px",
-            textAlign: "center",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center"
-          }}>
-            {/* SVG Trash Icon - No Emojis */}
+        <div className="auth-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="delete-acct-title">
+          <div className="auth-modal-sheet" style={{ maxWidth: "430px", padding: "26px 22px", textAlign: "center", alignItems: "center" }}>
             <div style={{
-              width: "52px",
-              height: "52px",
+              width: "54px",
+              height: "54px",
               borderRadius: "14px",
               background: "rgba(239, 68, 68, 0.12)",
               border: "1px solid rgba(239, 68, 68, 0.35)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              marginBottom: "16px",
-              color: "#EF4444"
+              marginBottom: "14px",
+              color: "#ef4444",
             }}>
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M3 6h18"/>
-                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-                <line x1="10" y1="11" x2="10" y2="17"/>
-                <line x1="14" y1="11" x2="14" y2="17"/>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 6h18" />
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                <line x1="10" y1="11" x2="10" y2="17" />
+                <line x1="14" y1="11" x2="14" y2="17" />
               </svg>
             </div>
 
-            <h3 style={{
-              fontSize: "1.3rem",
-              fontWeight: "700",
-              color: "#FFFFFF",
-              margin: "0 0 8px 0",
-              fontFamily: "var(--font-outfit)"
-            }}>
+            <h3 id="delete-acct-title" style={{ fontSize: "1.22rem", fontWeight: 800, color: "var(--text-main)", margin: "0 0 8px" }}>
               Permanently Delete Account?
             </h3>
 
-            <p style={{
-              fontSize: "0.95rem",
-              color: "rgba(255, 255, 255, 0.85)",
-              margin: "0 0 16px 0",
-              fontFamily: "var(--font-outfit)",
-              lineHeight: "1.5"
-            }}>
+            <p style={{ fontSize: "0.88rem", color: "var(--text-muted)", margin: "0 0 14px", lineHeight: 1.5 }}>
               Are you sure you want to delete your account permanently?
             </p>
 
-            <div style={{
-              background: "rgba(239, 68, 68, 0.08)",
-              border: "1px solid rgba(239, 68, 68, 0.22)",
-              borderRadius: "10px",
-              padding: "12px 14px",
-              marginBottom: "22px",
-              width: "100%"
-            }}>
-              <p style={{
-                fontSize: "0.82rem",
-                color: "#FCA5A5",
-                margin: 0,
-                lineHeight: "1.5",
-                fontFamily: "var(--font-outfit)"
-              }}>
-                Please note that once you delete your account, it will be automatically and permanently removed. Your profile data and access will be completely erased. This action is irreversible.
-              </p>
+            <div className="auth-alert auth-alert-error" style={{ width: "100%", textAlign: "left", marginBottom: "18px" }}>
+              Once deleted, your profile data and portal access are permanently removed. This action cannot be undone.
             </div>
 
-            {deleteError && (
-              <p style={{
-                fontSize: "0.82rem",
-                color: "#EF4444",
-                margin: "0 0 14px 0",
-                fontFamily: "var(--font-outfit)"
-              }}>
-                {deleteError}
-              </p>
-            )}
+            {deleteError && <p className="auth-alert auth-alert-error" style={{ width: "100%" }}>{deleteError}</p>}
 
             <div style={{ display: "flex", gap: "10px", width: "100%" }}>
               <button
@@ -2478,57 +2095,30 @@ export default function ProfilePage() {
                   setDeleteCountdown(5);
                   setDeleteError("");
                 }}
-                style={{
-                  flex: 1,
-                  padding: "12px",
-                  background: "transparent",
-                  color: "#D1D5DB",
-                  border: "1px solid rgba(255, 255, 255, 0.2)",
-                  borderRadius: "8px",
-                  fontFamily: "var(--font-outfit)",
-                  fontWeight: "600",
-                  fontSize: "0.95rem",
-                  cursor: isDeletingAccount ? "not-allowed" : "pointer",
-                  transition: "all 0.2s ease"
-                }}
-                onMouseOver={(e) => {
-                  if (!isDeletingAccount) e.currentTarget.style.background = "rgba(255, 255, 255, 0.08)";
-                }}
-                onMouseOut={(e) => {
-                  e.currentTarget.style.background = "transparent";
-                }}
+                className="auth-btn-secondary"
+                style={{ flex: 1 }}
               >
                 Cancel
               </button>
-
               <button
                 type="button"
                 disabled={deleteCountdown > 0 || isDeletingAccount}
                 onClick={handleDeleteAccount}
+                className="profile-btn-danger"
                 style={{
                   flex: 1.3,
-                  padding: "12px",
-                  background: deleteCountdown > 0 || isDeletingAccount ? "rgba(239, 68, 68, 0.25)" : "#DC2626",
-                  color: deleteCountdown > 0 || isDeletingAccount ? "rgba(255, 255, 255, 0.5)" : "#FFFFFF",
-                  border: deleteCountdown > 0 || isDeletingAccount ? "1px solid rgba(239, 68, 68, 0.35)" : "1px solid #DC2626",
-                  borderRadius: "8px",
-                  fontFamily: "var(--font-outfit)",
-                  fontWeight: "700",
-                  fontSize: "0.95rem",
+                  background: deleteCountdown > 0 || isDeletingAccount ? "rgba(239, 68, 68, 0.22)" : "#dc2626",
+                  color: deleteCountdown > 0 || isDeletingAccount ? "var(--text-muted)" : "#ffffff",
+                  borderColor: "#dc2626",
                   cursor: deleteCountdown > 0 || isDeletingAccount ? "not-allowed" : "pointer",
-                  transition: "all 0.25s ease",
-                  boxShadow: deleteCountdown === 0 && !isDeletingAccount ? "0 0 20px rgba(220, 38, 38, 0.55)" : "none",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "6px"
+                  opacity: deleteCountdown > 0 || isDeletingAccount ? 0.65 : 1,
                 }}
               >
                 {isDeletingAccount && <span className="heartist-spinner" style={{ borderColor: "#fff", borderTopColor: "transparent" }} />}
-                {isDeletingAccount 
-                  ? "Deleting..." 
-                  : deleteCountdown > 0 
-                    ? `Delete Account (${deleteCountdown}s)` 
+                {isDeletingAccount
+                  ? "Deleting..."
+                  : deleteCountdown > 0
+                    ? `Delete (${deleteCountdown}s)`
                     : "Delete Permanently"}
               </button>
             </div>
@@ -2536,120 +2126,47 @@ export default function ProfilePage() {
         </div>
       )}
 
-      {/* INVALID BIRTHDAY MODAL (Ages 0-5 Prohibited) */}
+      {/* INVALID BIRTHDAY MODAL (Ages 0-5 Prohibited, Calibrated for Dark & Light Mode) */}
       {showInvalidBirthdayModal && (
-        <div 
-          style={{
-            position: "fixed",
-            top: 0,
-            left: 0,
-            width: "100%",
-            height: "100%",
-            background: "rgba(0, 0, 0, 0.85)",
-            backdropFilter: "blur(8px)",
-            WebkitBackdropFilter: "blur(8px)",
-            zIndex: 9999,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: "20px"
-          }}
+        <div
+          className="auth-modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="invalid-bday-title"
           onClick={() => setShowInvalidBirthdayModal(false)}
         >
-          <div 
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              width: "100%",
-              maxWidth: "420px",
-              background: "#111111",
-              border: "1px solid rgba(255, 77, 77, 0.4)",
-              boxShadow: "0 0 35px rgba(255, 77, 77, 0.25), inset 0 0 15px rgba(255, 77, 77, 0.05)",
-              borderRadius: "16px",
-              padding: "28px 24px",
-              textAlign: "center",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              animation: "fadeIn 0.25s ease-out"
-            }}
-          >
-            {/* Warning Icon Badge */}
+          <div className="auth-modal-sheet" style={{ maxWidth: "410px", padding: "26px 22px", textAlign: "center", alignItems: "center" }} onClick={(e) => e.stopPropagation()}>
             <div style={{
-              width: "56px",
-              height: "56px",
+              width: "54px",
+              height: "54px",
               borderRadius: "50%",
-              background: "rgba(255, 77, 77, 0.12)",
-              border: "1px solid rgba(255, 77, 77, 0.4)",
+              background: "rgba(239, 68, 68, 0.12)",
+              border: "1px solid rgba(239, 68, 68, 0.35)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              marginBottom: "16px",
-              color: "#FF4D4D"
+              marginBottom: "14px",
+              color: "#ef4444",
             }}>
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="10" />
                 <line x1="12" y1="8" x2="12" y2="12" />
                 <line x1="12" y1="16" x2="12.01" y2="16" />
               </svg>
             </div>
 
-            <h3 style={{
-              fontSize: "1.25rem",
-              fontWeight: "700",
-              color: "#FFFFFF",
-              margin: "0 0 10px 0",
-              fontFamily: "var(--font-outfit)",
-              letterSpacing: "0.3px"
-            }}>
+            <h3 id="invalid-bday-title" style={{ fontSize: "1.2rem", fontWeight: 800, color: "var(--text-main)", margin: "0 0 8px" }}>
               Invalid Birthday
             </h3>
 
-            <p style={{
-              fontSize: "0.92rem",
-              color: "rgba(255, 255, 255, 0.8)",
-              margin: "0 0 18px 0",
-              fontFamily: "var(--font-outfit)",
-              lineHeight: "1.55"
-            }}>
-              Heartist Portal is exclusively for participants aged 6 years old and above. Birthdays corresponding to ages 0 to 5 years old cannot be accepted.
+            <p style={{ fontSize: "0.88rem", color: "var(--text-muted)", margin: "0 0 18px", lineHeight: 1.55 }}>
+              Heartist Portal is exclusively for participants aged 6 years old and above. Please select a valid birth date to update your profile.
             </p>
-
-            <div style={{
-              background: "rgba(255, 234, 0, 0.06)",
-              border: "1px solid rgba(255, 234, 0, 0.2)",
-              borderRadius: "10px",
-              padding: "10px 14px",
-              marginBottom: "20px",
-              width: "100%"
-            }}>
-              <p style={{
-                fontSize: "0.78rem",
-                color: "var(--canary-yellow)",
-                margin: 0,
-                lineHeight: "1.4",
-                fontFamily: "var(--font-outfit)"
-              }}>
-                Please select a valid birth date to proceed with updating your profile.
-              </p>
-            </div>
 
             <button
               type="button"
               onClick={() => setShowInvalidBirthdayModal(false)}
-              className="glow-button-yellow"
-              style={{
-                width: "100%",
-                padding: "12px",
-                background: "var(--neon-yellow)",
-                color: "#000000",
-                border: "none",
-                borderRadius: "8px",
-                fontFamily: "var(--font-outfit)",
-                fontWeight: "700",
-                fontSize: "0.95rem",
-                cursor: "pointer",
-                transition: "all 0.2s ease"
-              }}
+              className="auth-btn-primary"
             >
               Understood
             </button>
