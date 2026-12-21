@@ -41,33 +41,9 @@ export default function AdminDashboardPage() {
   const [isPackingAnnounced, setIsPackingAnnounced] = useState(false);
   const [isItineraryAnnounced, setIsItineraryAnnounced] = useState(false);
   
-  const [currentAnnSlide, setCurrentAnnSlide] = useState(0);
-  const [touchStart, setTouchStart] = useState(0);
-  const [touchEnd, setTouchEnd] = useState(0);
-
-  const nextAnnSlide = (e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    const total = announcements.length + (fusionCountdownDays !== null ? 1 : 0) + (isRegOpen ? 1 : 0) + (isPackingAnnounced ? 1 : 0) + (isItineraryAnnounced ? 1 : 0);
-    if (total === 0) return;
-    setCurrentAnnSlide(prev => (prev === total - 1 ? 0 : prev + 1));
-  };
-  const prevAnnSlide = (e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    const total = announcements.length + (fusionCountdownDays !== null ? 1 : 0) + (isRegOpen ? 1 : 0) + (isPackingAnnounced ? 1 : 0) + (isItineraryAnnounced ? 1 : 0);
-    if (total === 0) return;
-    setCurrentAnnSlide(prev => (prev === 0 ? total - 1 : prev - 1));
-  };
-  const handleTouchStart = (e: React.TouchEvent) => setTouchStart(e.targetTouches[0].clientX);
-  const handleTouchMove = (e: React.TouchEvent) => setTouchEnd(e.targetTouches[0].clientX);
-  const handleTouchEnd = () => {
-    if (!touchStart || !touchEnd) return;
-    const distance = touchStart - touchEnd;
-    const minSwipeDistance = 50;
-    if (distance > minSwipeDistance) nextAnnSlide();
-    if (distance < -minSwipeDistance) prevAnnSlide();
-    setTouchStart(0);
-    setTouchEnd(0);
-  };
+  const [annFilterTab, setAnnFilterTab] = useState<"All" | "Camp" | "Pinned" | "Updates">("All");
+  const [showAllAnns, setShowAllAnns] = useState(false);
+  const [expandedAnnIds, setExpandedAnnIds] = useState<(number | string)[]>([]);
 
   const loadAnnouncements = async () => {
     let isAnnUnread = false;
@@ -405,298 +381,297 @@ export default function AdminDashboardPage() {
         </h2>
       </header>
 
-      {/* Announcements Widget */}
-      <div 
-        onClick={() => {
-          setActiveAnnId(activeAnnId === 1 ? null : 1);
-          if (hasUnread) {
-            if (announcements.length > 0) {
-              const latestId = announcements[announcements.length - 1].id.toString();
-              localStorage.setItem(`lastReadAnnouncementId_admin`, latestId);
-              localStorage.setItem(`lastSeenAnnouncementId_admin`, latestId);
-            }
-            
-            const savedBlueprint = localStorage.getItem("fusionBlueprintData");
-            if (savedBlueprint) {
-              try {
-                const parsedBlueprint = JSON.parse(savedBlueprint);
-                if (parsedBlueprint.timestamp) {
-                  localStorage.setItem(`lastReadRegistrationOpen_admin`, parsedBlueprint.timestamp);
-                  localStorage.setItem(`lastSeenRegistrationOpen_admin`, parsedBlueprint.timestamp);
-                }
-              } catch (e) {}
-            }
-            
-            setHasUnread(false);
-            window.dispatchEvent(new CustomEvent("announcements_updated"));
-            window.dispatchEvent(new Event("storage"));
+      {/* Announcements Tab Bulletin Widget (Synced with Member Portal Style) */}
+      {(() => {
+        const markAdminAnnouncementsRead = () => {
+          if (!hasUnread) return;
+          if (announcements.length > 0) {
+            const latestId = announcements[announcements.length - 1].id.toString();
+            localStorage.setItem("lastReadAnnouncementId_admin", latestId);
+            localStorage.setItem("lastSeenAnnouncementId_admin", latestId);
           }
-        }}
-        style={{ 
-          width: "100%",
-          minWidth: 0,
-          maxWidth: "1000px",
-          margin: "0 auto 40px",
-          background: activeAnnId === 1 ? "rgba(255, 234, 0, 0.05)" : "var(--bg-card)", 
-          border: activeAnnId === 1 ? "1px solid var(--neon-yellow)" : "1px solid rgba(255, 255, 255, 0.2)", 
-          borderRadius: "15px", 
-          padding: "clamp(15px, 4vw, 30px)",
-          boxShadow: activeAnnId === 1 ? "0 0 30px rgba(255, 234, 0, 0.6), inset 0 0 15px rgba(255, 234, 0, 0.1)" : "none",
-          transition: "all 0.3s ease",
-          cursor: "pointer",
-          position: "relative",
-          boxSizing: "border-box"
-        }}
-      >
-        <h2 style={{ margin: "0 0 20px 0", color: "var(--neon-white)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <span style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: "8px" }}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: "var(--neon-yellow)" }}>
-              <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"></path>
-              <path d="m3 11 18-5v12L3 13v-2z"></path>
-              <path d="M11.6 16.8 9.5 21"></path>
-            </svg>
-            Announcements
-            {hasUnread && (
-              <span style={{ position: "absolute", top: "-5px", right: "-15px", width: "12px", height: "12px", background: "red", borderRadius: "50%", zIndex: 20 }}></span>
-            )}
-          </span>
-        </h2>
-        
-        <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-        {announcements.length === 0 && fusionCountdownDays === null && !isRegOpen && !isPackingAnnounced && !isItineraryAnnounced ? (
-          <p style={{ margin: 0, color: "var(--text-muted)", fontStyle: "italic" }}>No active announcements.</p>
-        ) : (
-          (() => {
-            let finalAnns = [...announcements].reverse();
-            if (fusionCountdownDays !== null) {
-              const contentText = fusionCountdownDays <= 0 
-                ? "IT'S THE DAY OF FUSION CAMP! GET READY!" 
-                : `${fusionCountdownDays} DAY${fusionCountdownDays > 1 ? "S" : ""} TO GO BEFORE FUSION CAMP!`;
-                
-              finalAnns.push({
-                id: 999999,
-                content: contentText,
-                timestamp: new Date().toISOString(),
-                isFeatured: false,
-                isFusionCountdown: true
-              });
-            }
-            if (isRegOpen) {
-              finalAnns.push({
-                id: 999998,
-                content: "FUSION CAMP REGISTRATION IS NOW OPEN!",
-                timestamp: new Date().toISOString(),
-                isFeatured: false,
-                isRegistrationAnnouncement: true
-              });
-            }
-            if (isPackingAnnounced) {
-              finalAnns.push({
-                id: 999997,
-                content: "CHECK YOUR PACKING LIST(PABAON)",
-                timestamp: new Date().toISOString(),
-                isFeatured: false,
-                isPackingListAnnouncement: true
-              });
-            }
-            if (isItineraryAnnounced) {
-              finalAnns.push({
-                id: 999996,
-                content: "VIEW CAMP ITINERARY",
-                timestamp: new Date().toISOString(),
-                isFeatured: false,
-                isItineraryAnnouncement: true
-              });
-            }
-            const reversedAnns = finalAnns;
-            if (reversedAnns.length === 0) return null;
+          const savedBlueprint = localStorage.getItem("fusionBlueprintData");
+          if (savedBlueprint) {
+            try {
+              const parsedBlueprint = JSON.parse(savedBlueprint);
+              if (parsedBlueprint.timestamp) {
+                localStorage.setItem("lastReadRegistrationOpen_admin", parsedBlueprint.timestamp);
+                localStorage.setItem("lastSeenRegistrationOpen_admin", parsedBlueprint.timestamp);
+              }
+            } catch {}
+          }
+          setHasUnread(false);
+          window.dispatchEvent(new CustomEvent("announcements_updated"));
+          window.dispatchEvent(new Event("storage"));
+        };
 
-            return (
-              <div 
-                style={{ position: "relative", width: "100%", borderRadius: "12px", overflow: "hidden", touchAction: "pan-y" }}
-                onTouchStart={handleTouchStart}
-                onTouchMove={handleTouchMove}
-                onTouchEnd={handleTouchEnd}
-              >
-                {/* Arrow Left */}
-                {reversedAnns.length > 1 && (
-                  <button onClick={prevAnnSlide} style={{ position: "absolute", left: "10px", top: "50%", transform: "translateY(-50%)", zIndex: 10, background: "rgba(0,0,0,0.5)", color: "white", border: "1px solid rgba(255,255,255,0.2)", borderRadius: "50%", width: "30px", height: "30px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    &#10094;
-                  </button>
-                )}
-                
-                {/* Arrow Right */}
-                {reversedAnns.length > 1 && (
-                  <button onClick={nextAnnSlide} style={{ position: "absolute", right: "10px", top: "50%", transform: "translateY(-50%)", zIndex: 10, background: "rgba(0,0,0,0.5)", color: "white", border: "1px solid rgba(255,255,255,0.2)", borderRadius: "50%", width: "30px", height: "30px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    &#10095;
-                  </button>
-                )}
+        const formatBulletinTime = (ts?: string) => {
+          if (!ts) return "Active";
+          const d = new Date(ts);
+          if (Number.isNaN(d.getTime())) return "Active";
+          return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+        };
 
-                <div style={{ display: "flex", width: `${reversedAnns.length * 100}%`, flexWrap: "nowrap", alignItems: "stretch", transition: "transform 0.5s ease-in-out", transform: `translateX(-${(currentAnnSlide / reversedAnns.length) * 100}%)` }}>
-                  {reversedAnns.map((ann) => {
-                    const isLong = !ann.isFusionCountdown && !ann.isRegistrationAnnouncement && !ann.isPackingListAnnouncement && !ann.isItineraryAnnouncement && ann.content.length > 80;
-                    const displayText = isLong ? ann.content.substring(0, 80) + " " : ann.content;
+        // Build unified Tab Bulletin list (Camp alerts first, then newest posts)
+        const campItems: any[] = [];
+        if (fusionCountdownDays !== null) {
+          campItems.push({
+            id: 999999,
+            content:
+              fusionCountdownDays <= 0
+                ? "IT'S THE DAY OF FUSION CAMP! GET READY!"
+                : `${fusionCountdownDays} DAY${fusionCountdownDays > 1 ? "S" : ""} TO GO BEFORE FUSION CAMP!`,
+            category: "Camp",
+            variant: "yellow",
+            badgeLabel: "Camp Countdown",
+            timeLabel: "Active",
+            isSystemCamp: true,
+            isFusionCountdown: true,
+          });
+        }
+        if (isRegOpen) {
+          campItems.push({
+            id: 999998,
+            content: "FUSION CAMP REGISTRATION IS NOW OPEN!",
+            category: "Camp",
+            variant: "green",
+            badgeLabel: "Registration Open",
+            timeLabel: "Live",
+            isSystemCamp: true,
+            isRegistrationAnnouncement: true,
+          });
+        }
+        if (isPackingAnnounced) {
+          campItems.push({
+            id: 999997,
+            content: "CHECK YOUR PACKING LIST (PABAON)",
+            category: "Camp",
+            variant: "yellow",
+            badgeLabel: "Camp Checklist",
+            timeLabel: "Active",
+            isSystemCamp: true,
+            isPackingListAnnouncement: true,
+          });
+        }
+        if (isItineraryAnnounced) {
+          campItems.push({
+            id: 999996,
+            content: "VIEW CAMP ITINERARY",
+            category: "Camp",
+            variant: "yellow",
+            badgeLabel: "Camp Schedule",
+            timeLabel: "Active",
+            isSystemCamp: true,
+            isItineraryAnnouncement: true,
+          });
+        }
+
+        const regularItems = [...announcements].reverse().map((ann) => ({
+          ...ann,
+          category: ann.isFeatured ? "Pinned" : "Updates",
+          variant: ann.isFeatured ? "pink" : "update",
+          badgeLabel: ann.isFeatured ? "Pinned Post" : "Update",
+          timeLabel: formatBulletinTime(ann.created_at || ann.timestamp),
+          isSystemCamp: false,
+        }));
+
+        const allItems = [...campItems, ...regularItems];
+        const tabCounts: Record<"All" | "Camp" | "Pinned" | "Updates", number> = {
+          All: allItems.length,
+          Camp: allItems.filter((i) => i.category === "Camp").length,
+          Pinned: allItems.filter((i) => i.category === "Pinned").length,
+          Updates: allItems.filter((i) => i.category === "Updates").length,
+        };
+
+        const filteredAnns =
+          annFilterTab === "All"
+            ? allItems
+            : allItems.filter((i) => i.category === annFilterTab);
+        const visibleAnns = showAllAnns ? filteredAnns : filteredAnns.slice(0, 4);
+
+        const handleAdminCardClick = (ann: any) => {
+          markAdminAnnouncementsRead();
+          if (ann.postId) {
+            router.push(`/community?scrollTo=${ann.postId}`);
+          } else if (ann.isRegistrationAnnouncement || ann.isPackingListAnnouncement || ann.isItineraryAnnouncement) {
+            router.push(`/fusion/blueprint?scrollTo=bulletin`);
+          } else if (ann.isFusionCountdown) {
+            router.push(`/fusion`);
+          }
+        };
+
+        return (
+          <section
+            className="ann-bulletin-shell"
+            style={{ maxWidth: "1000px", margin: "0 auto 40px" }}
+            onClick={markAdminAnnouncementsRead}
+          >
+            {/* Bulletin Header & Category Filter Pills */}
+            <div className="ann-bulletin-header">
+              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--neon-yellow)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+                  <path d="m3 11 18-5v12L3 13v-2z" />
+                  <path d="M11.6 16.8 9.5 21" />
+                </svg>
+                <h2 style={{ margin: 0, fontSize: "1.2rem", fontWeight: 900, fontFamily: "var(--font-outfit)", color: "var(--neon-white)" }}>
+                  Announcements
+                </h2>
+                {hasUnread && (
+                  <span style={{ padding: "2px 8px", borderRadius: "999px", background: "#ef4444", color: "#ffffff", fontSize: "0.7rem", fontWeight: 800, letterSpacing: "0.6px", fontFamily: "var(--font-outfit)" }}>
+                    NEW
+                  </span>
+                )}
+              </div>
+
+              <div className="ann-tab-bar" role="tablist" aria-label="Filter admin announcements">
+                {(["All", "Camp", "Pinned", "Updates"] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    role="tab"
+                    aria-selected={annFilterTab === tab}
+                    data-active={annFilterTab === tab ? "true" : "false"}
+                    className="ann-tab-pill"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setAnnFilterTab(tab);
+                      setShowAllAnns(false);
+                      markAdminAnnouncementsRead();
+                    }}
+                  >
+                    <span>{tab}</span>
+                    <span className="ann-tab-count">{tabCounts[tab]}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Bulletin List */}
+            {filteredAnns.length === 0 ? (
+              <div style={{ padding: "28px 16px", textAlign: "center", color: "var(--text-muted)", fontStyle: "italic", fontSize: "0.95rem", fontFamily: "var(--font-outfit)" }}>
+                {annFilterTab === "All"
+                  ? "No active announcements."
+                  : `No ${annFilterTab.toLowerCase()} announcements right now.`}
+              </div>
+            ) : (
+              <>
+                <div className="ann-bulletin-list">
+                  {visibleAnns.map((ann) => {
+                    const isClickable = Boolean(ann.isSystemCamp || ann.postId);
+                    const isLong = !ann.isSystemCamp && typeof ann.content === "string" && ann.content.length > 110;
+                    const isExpanded = expandedAnnIds.includes(ann.id);
+                    const displayText =
+                      isLong && !isExpanded ? ann.content.substring(0, 110).trim() + "..." : ann.content;
+                    const tagClass =
+                      ann.variant === "green"
+                        ? "ann-tag-green"
+                        : ann.variant === "yellow"
+                          ? "ann-tag-yellow"
+                          : ann.variant === "pink"
+                            ? "ann-tag-pink"
+                            : "ann-tag-update";
+
                     return (
-                      <div key={ann.id} style={{ width: `${100 / reversedAnns.length}%`, minWidth: 0, boxSizing: "border-box", padding: "0 5px", display: "flex", alignItems: "stretch" }}>
-                        <div 
-                          onClick={() => {
-                            if (ann.postId) router.push(`/admin/community?scrollTo=${ann.postId}`);
-                            if (ann.isRegistrationAnnouncement) router.push(`/admin/fusion/blueprint?scrollTo=bulletin`);
-                          }}
-                          style={ann.isFusionCountdown ? {
-                            display: "flex",
-                            flexDirection: "column",
-                            justifyContent: "center",
-                            textAlign: "center",
-                            position: "relative",
-                            minHeight: "clamp(80px, 15vw, 120px)",
-                            flex: 1,
-                            minWidth: 0,
-                            width: "100%",
-                            boxSizing: "border-box",
-                            overflow: "hidden",
-                            padding: "clamp(15px, 3vw, 15px) clamp(25px, 8vw, 45px) clamp(15px, 3vw, 25px) clamp(25px, 8vw, 45px)", 
-                            borderRadius: "8px", 
-                            cursor: "default"
-                          } : (ann.isRegistrationAnnouncement || ann.isPackingListAnnouncement || ann.isItineraryAnnouncement) ? {
-                            display: "flex",
-                            flexDirection: "column",
-                            justifyContent: "center",
-                            textAlign: "center",
-                            position: "relative",
-                            minHeight: "clamp(80px, 15vw, 120px)",
-                            flex: 1,
-                            minWidth: 0,
-                            width: "100%",
-                            boxSizing: "border-box",
-                            overflow: "hidden",
-                            padding: "clamp(15px, 3vw, 15px) clamp(25px, 8vw, 45px) clamp(15px, 3vw, 25px) clamp(25px, 8vw, 45px)", 
-                            borderRadius: "8px", 
-                            cursor: "pointer",
-                            border: "1px solid rgba(0,255,0,0.5)",
-                            background: "rgba(0,0,0,0.6)",
-                            boxShadow: "0 0 15px rgba(0, 255, 0, 0.4), inset 0 0 5px rgba(0, 255, 0, 0.1)"
-                          } : { 
-                            display: "flex",
-                            flexDirection: "column",
-                            justifyContent: "center",
-                            textAlign: "left",
-                            position: "relative",
-                            minHeight: "clamp(80px, 15vw, 120px)",
-                            flex: 1,
-                            minWidth: 0,
-                            width: "100%",
-                            boxSizing: "border-box",
-                            overflow: "hidden",
-                            padding: "clamp(15px, 3vw, 15px) clamp(25px, 8vw, 45px) clamp(15px, 3vw, 25px) clamp(25px, 8vw, 45px)", 
-                            background: ann.isFeatured ? "rgba(0,0,0,0.6)" : "rgba(255,255,255,0.05)", 
-                            borderRadius: "8px", 
-                            border: ann.isFeatured ? "1px solid #ff3366" : "1px solid rgba(255,255,255,0.1)",
-                            boxShadow: ann.isFeatured ? "0 0 15px rgba(255, 51, 102, 0.4), inset 0 0 5px rgba(255, 51, 102, 0.1)" : "none",
-                            cursor: ann.postId ? "pointer" : "default"
-                          }}
-                          className={ann.isFusionCountdown ? "fusion-countdown-box" : ""}
-                        >
-                          {ann.isFeatured && (
-                            <div style={{ position: "absolute", top: "clamp(-10px, -2vw, -15px)", right: "clamp(10px, 3vw, 20px)", zIndex: 5, color: "#ff3366", filter: "drop-shadow(0 2px 4px rgba(0,0,0,0.5))" }}>
-                              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
-                                <line x1="12" y1="17" x2="12" y2="22"></line>
-                                <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6a3 3 0 0 0-6 0v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"></path>
-                              </svg>
-                            </div>
-                          )}
-                          <div style={{ minWidth: 0, width: "100%" }}>
-                            {ann.isRegistrationAnnouncement || ann.isPackingListAnnouncement || ann.isItineraryAnnouncement ? (
-                              <p className="glow-text-white" style={{ margin: 0, fontFamily: "var(--font-outfit)", fontSize: "clamp(1.5rem, 5vw, 2.5rem)", fontWeight: "900", textTransform: "uppercase", whiteSpace: "pre-wrap", wordWrap: "break-word", overflowWrap: "anywhere", wordBreak: "break-word", display: "flex", alignItems: "center", justifyContent: "center", height: "100%", flexDirection: "row", flexWrap: "wrap", gap: "8px" }}>
-                                {ann.isRegistrationAnnouncement && (
-                                  <>
-                                    <span style={{ color: "var(--neon-white)", textAlign: "center" }}>FUSION CAMP REGISTRATION IS NOW</span>
-                                    <span style={{ color: "#00ff00", textShadow: "0 0 10px #00ff00", textAlign: "center" }}>OPEN!</span>
-                                  </>
-                                )}
-                                {ann.isPackingListAnnouncement && (
-                                  <span style={{ color: "var(--neon-yellow)", textShadow: "0 0 10px var(--neon-yellow)", textAlign: "center" }}>CHECK YOUR PACKING LIST (PABAON)</span>
-                                )}
-                                {ann.isItineraryAnnouncement && (
-                                  <span style={{ color: "var(--neon-yellow)", textShadow: "0 0 10px var(--neon-yellow)", textAlign: "center" }}>VIEW CAMP ITINERARY</span>
-                                )}
-                              </p>
-                            ) : (
-                              <p style={ann.isFusionCountdown ? {
-                                margin: 0, 
-                                fontSize: "clamp(1.5rem, 5vw, 2.5rem)",
-                                fontWeight: "900",
-                                fontFamily: "var(--font-outfit)",
-                                textTransform: "uppercase",
-                                whiteSpace: "pre-wrap", 
-                                wordWrap: "break-word", 
-                                overflowWrap: "anywhere", 
-                                wordBreak: "break-word",
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                height: "100%"
-                              } : { 
-                                margin: 0, 
-                                color: "var(--neon-white)", 
-                                fontSize: "1.05rem",
-                                fontWeight: "normal",
-                                fontFamily: "inherit",
-                                textTransform: "none",
-                                textShadow: "none",
-                                whiteSpace: "pre-wrap", 
-                                wordWrap: "break-word", 
-                                overflowWrap: "anywhere", 
-                                wordBreak: "break-word",
-                                display: "block",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                height: "100%"
-                              }}>
-                                {displayText}
-                                {isLong && ann.postId ? (
-                                  <Link href={`/admin/community?scrollTo=${ann.postId}`} onClick={(e) => e.stopPropagation()} style={{ color: "var(--neon-yellow)", fontWeight: "bold", textDecoration: "none", cursor: "pointer" }}>see more...</Link>
-                                ) : isLong ? (
-                                  <span style={{ color: "var(--neon-yellow)", fontWeight: "bold" }}>...</span>
-                                ) : null}
-                              </p>
-                            )}
-                            
-                          </div>
-                          
-                          {!ann.isFusionCountdown && !ann.isRegistrationAnnouncement && !ann.isPackingListAnnouncement && !ann.isItineraryAnnouncement && (
-                            <>
-                              <div onClick={(e) => { e.stopPropagation(); setOpenMenuId(openMenuId === ann.id ? null : ann.id); }} style={{ position: "absolute", top: "15px", right: "45px", cursor: "pointer", fontSize: "1.2rem", fontWeight: "bold", color: "var(--text-muted)", padding: "0 5px", zIndex: 20 }}> 
-                                ...
-                              </div>
-                              
-                              {openMenuId === ann.id && (
-                                <div style={{ position: "absolute", top: "40px", right: "45px", background: "rgba(10,10,10,0.95)", border: "1px solid rgba(255,255,255,0.2)", borderRadius: "8px", zIndex: 30, boxShadow: "0 5px 15px rgba(0,0,0,0.5)", overflow: "hidden" }}>
-                                  <div onClick={(e) => {
-                                    e.stopPropagation();
-                                    setOpenMenuId(null);
-                                    handleRemoveAnnouncement(ann.id);
-                                    if (currentAnnSlide >= reversedAnns.length - 1) {
-                                      setCurrentAnnSlide(Math.max(0, reversedAnns.length - 2));
-                                    }
-                                  }} style={{ padding: "10px 15px", color: "#FF4444", cursor: "pointer", fontSize: "0.9rem", transition: "background 0.2s" }} onMouseOver={(e) => e.currentTarget.style.background = "rgba(255,68,68,0.1)"} onMouseOut={(e) => e.currentTarget.style.background = "transparent"}>
-                                    Remove
-                                  </div>
-                                </div>
+                      <div
+                        key={ann.id}
+                        className="ann-bulletin-card"
+                        data-variant={ann.variant}
+                        data-clickable={isClickable ? "true" : "false"}
+                        onClick={() => {
+                          if (isClickable) handleAdminCardClick(ann);
+                        }}
+                      >
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", marginBottom: "4px" }}>
+                            <span
+                              className={tagClass}
+                              style={{ fontFamily: "var(--font-outfit)", fontSize: "0.72rem", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.8px", display: "inline-flex", alignItems: "center", gap: "5px" }}
+                            >
+                              {ann.isFeatured && (
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1.8">
+                                  <line x1="12" y1="17" x2="12" y2="22" />
+                                  <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z" />
+                                </svg>
                               )}
-                            </>
+                              {ann.badgeLabel}
+                            </span>
+                            <span style={{ fontSize: "0.74rem", color: "var(--text-muted)", whiteSpace: "nowrap", fontFamily: "var(--font-outfit)" }}>
+                              {ann.timeLabel}
+                            </span>
+                          </div>
+
+                          <p style={{ margin: 0, color: "var(--neon-white)", fontSize: ann.isSystemCamp ? "0.98rem" : "0.94rem", fontWeight: ann.isSystemCamp ? 800 : 500, fontFamily: "var(--font-outfit)", lineHeight: 1.45, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
+                            {displayText}
+                            {isLong && !ann.postId && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setExpandedAnnIds((prev) =>
+                                    prev.includes(ann.id) ? prev.filter((id) => id !== ann.id) : [...prev, ann.id]
+                                  );
+                                }}
+                                style={{ marginLeft: "6px", background: "none", border: "none", padding: 0, color: "var(--neon-yellow)", fontWeight: 700, fontSize: "0.85rem", cursor: "pointer" }}
+                              >
+                                {isExpanded ? "Show less" : "See more"}
+                              </button>
+                            )}
+                          </p>
+                        </div>
+
+                        {/* Right Action Controls (Admin Remove + Chevron) */}
+                        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 }}>
+                          {!ann.isSystemCamp && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleRemoveAnnouncement(ann.id);
+                              }}
+                              style={{
+                                padding: "5px 11px",
+                                borderRadius: "7px",
+                                border: "1px solid rgba(239, 68, 68, 0.45)",
+                                background: "rgba(239, 68, 68, 0.1)",
+                                color: "#f87171",
+                                fontSize: "0.76rem",
+                                fontWeight: 700,
+                                fontFamily: "var(--font-outfit)",
+                                cursor: "pointer",
+                              }}
+                            >
+                              Remove
+                            </button>
+                          )}
+                          {isClickable && (
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <polyline points="9 18 15 12 9 6" />
+                            </svg>
                           )}
                         </div>
                       </div>
                     );
                   })}
                 </div>
-              </div>
-            );
-          })()
-        )}
-        </div>
-      </div>
+
+                {filteredAnns.length > 4 && (
+                  <button
+                    type="button"
+                    className="ann-expand-btn"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setShowAllAnns((prev) => !prev);
+                    }}
+                  >
+                    {showAllAnns ? "Show less" : `View all ${filteredAnns.length} announcements`}
+                  </button>
+                )}
+              </>
+            )}
+          </section>
+        );
+      })()}
 
       {/* Separate Map & Feature Managers - Smart Auto-Resize Grid */}
       <section className="admin-managers-grid">
