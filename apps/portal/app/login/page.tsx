@@ -95,11 +95,27 @@ const CriteriaDot = () => (
   </svg>
 );
 
+/**
+ * Official four-color Google "G" emblem for the Continue with Google button.
+ */
+const GoogleLogo = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+    <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z" />
+    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.9l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.1A12 12 0 0 0 12 24z" />
+    <path fill="#FBBC05" d="M5.28 14.3A7.2 7.2 0 0 1 4.9 12c0-.8.14-1.57.38-2.3V6.6H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.4l4-3.1z" />
+    <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.59 1.8l3.44-3.44C17.94 1.19 15.23 0 12 0A12 12 0 0 0 1.28 6.6l4 3.1c.95-2.84 3.6-4.95 6.72-4.95z" />
+  </svg>
+);
+
 
 export default function LoginPage() {
-  const [activeTab, setActiveTab] = useState<"login" | "register" | "verify">("login");
+  const [activeTab, setActiveTab] = useState<"login" | "register" | "verify" | "complete_profile">("login");
   // Two-step registration progress (1: Profile Photo & Basic Info, 2: Email, Badge, Password & Terms)
   const [registerStep, setRegisterStep] = useState<1 | 2>(1);
+  // Active Google OAuth user awaiting first-time profile completion (Birthday, Badge, Terms)
+  const [oauthPendingUser, setOauthPendingUser] = useState<any>(null);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [isCompletingOAuth, setIsCompletingOAuth] = useState(false);
   const [accounts, setAccounts] = useState<any[]>([]);
   const [verificationCode, setVerificationCode] = useState("");
 
@@ -327,6 +343,229 @@ export default function LoginPage() {
       }
     }
   }, []);
+
+  /**
+   * Starts the Google OAuth sign-in flow via Supabase Auth and returns
+   * to the current origin's /login page for admin-isolation and profile checks.
+   */
+  const handleGoogleSignIn = async () => {
+    if (isGoogleLoading || isLoggingIn) return;
+    setError("");
+    setMessage("");
+    setIsGoogleLoading(true);
+    try {
+      if (typeof window !== "undefined") {
+        sessionStorage.setItem("heartistOAuthPending", "true");
+      }
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/login`,
+          queryParams: {
+            prompt: "select_account",
+          },
+        },
+      });
+      if (oauthError) {
+        if (typeof window !== "undefined") {
+          sessionStorage.removeItem("heartistOAuthPending");
+        }
+        throw oauthError;
+      }
+    } catch (err: any) {
+      setError(err?.message || "Unable to connect to Google Sign-In. Please try again.");
+      setIsGoogleLoading(false);
+    }
+  };
+
+  /**
+   * Handles returning from Google OAuth callback: enforces admin portal isolation,
+   * signs returning members straight in, or opens the 1-step Complete Profile form
+   * for first-time Google members (to collect Birthday 6+ check, Badge, and Terms).
+   */
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const hash = window.location.hash || "";
+    const params = new URLSearchParams(window.location.search);
+    const hasOAuthCallback =
+      sessionStorage.getItem("heartistOAuthPending") === "true" ||
+      hash.includes("access_token=") ||
+      params.has("code");
+
+    if (!hasOAuthCallback) return;
+
+    let handled = false;
+
+    const finalizeOAuthUser = async (user: any) => {
+      if (handled || !user) return;
+      handled = true;
+      sessionStorage.removeItem("heartistOAuthPending");
+      setIsGoogleLoading(true);
+      setError("");
+
+      try {
+        // 1. Enforce strict Admin Portal isolation for OAuth logins too
+        const adminEmails = await loadNormalizedAdminEmails();
+        const emailLower = (user.email || "").trim().toLowerCase();
+        if (emailLower && adminEmails.includes(emailLower)) {
+          await rejectAdminOnMemberPortal();
+          setIsGoogleLoading(false);
+          return;
+        }
+
+        // Clean sensitive OAuth tokens/codes out of the browser URL
+        if (window.location.hash || window.location.search) {
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
+
+        // 2. Inspect existing member profile
+        const { data: existingProfile } = await supabase
+          .from("profiles")
+          .select("*")
+          .eq("id", user.id)
+          .maybeSingle();
+
+        if (existingProfile && isAdminProfileRecord(existingProfile)) {
+          await rejectAdminOnMemberPortal();
+          setIsGoogleLoading(false);
+          return;
+        }
+
+        // 3. Returning member with completed profile enters portal immediately
+        if (existingProfile && existingProfile.first_name && existingProfile.last_name && existingProfile.birth_date) {
+          await processPostLogin(user);
+          return;
+        }
+
+        // 4. First-time Google user: prefill Google name/email/avatar and ask for Birthday, Badge & Terms
+        const meta = user.user_metadata || {};
+        const fullNameRaw = String(meta.full_name || meta.name || "").trim();
+        const nameParts = fullNameRaw.split(/\s+/).filter(Boolean);
+        const inferredFirst = String(meta.given_name || nameParts[0] || "").replace(/[^A-Za-z\s]/g, "").trim();
+        const inferredLast = String(
+          meta.family_name || (nameParts.length > 1 ? nameParts.slice(1).join(" ") : "")
+        )
+          .replace(/[^A-Za-z\s]/g, "")
+          .trim();
+
+        setOauthPendingUser(user);
+        setRegFirstName(formatCapitalizedName(existingProfile?.first_name || inferredFirst));
+        setRegMiddleName(formatCapitalizedName(existingProfile?.middle_name || ""));
+        setRegLastName(formatCapitalizedName(existingProfile?.last_name || inferredLast));
+        setRegEmail(user.email || "");
+        setRegBirthDate(existingProfile?.birth_date || "");
+        setRegContact(existingProfile?.contact_number || "");
+        setRegBadge(existingProfile?.badge || ROLES[0].id);
+        setSelectedAvatar(existingProfile?.avatar_url || meta.avatar_url || meta.picture || DEFAULT_AVATAR);
+        setAgreeToTerms(false);
+        setActiveTab("complete_profile");
+        setMessage("Google account connected! Please complete your member profile below.");
+      } catch (err: any) {
+        setError(err?.message || "Failed to finish Google Sign-In. Please try again.");
+      } finally {
+        setIsGoogleLoading(false);
+      }
+    };
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session?.user) {
+        finalizeOAuthUser(data.session.user);
+      }
+    });
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+      if ((event === "SIGNED_IN" || event === "INITIAL_SESSION") && session?.user) {
+        finalizeOAuthUser(session.user);
+      }
+    });
+
+    return () => {
+      authListener.subscription.unsubscribe();
+    };
+  }, []);
+
+  /**
+   * Saves the completed member profile for a first-time Google Sign-In user
+   * after enforcing name format, ages 6+ eligibility, and Code of Honor acceptance.
+   */
+  const handleCompleteOAuthProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isCompletingOAuth || !oauthPendingUser) return;
+    setError("");
+    setMessage("");
+
+    if (!regFirstName.trim() || !regLastName.trim() || !regBirthDate) {
+      setError("Please fill in your First Name, Last Name, and Birthday.");
+      return;
+    }
+
+    const nameRegex = /^[A-Za-z\s]+$/;
+    if (!nameRegex.test(regFirstName.trim()) || !nameRegex.test(regLastName.trim())) {
+      setError("First Name and Last Name must only contain letters.");
+      return;
+    }
+
+    if (regMiddleName.trim() && !nameRegex.test(regMiddleName.trim())) {
+      setError("Middle Name must only contain letters.");
+      return;
+    }
+
+    const computedAge = calculateAge(regBirthDate);
+    if (computedAge <= 5) {
+      setError("Registration is restricted to participants aged 6 and above. Children aged 0–5 are not eligible.");
+      return;
+    }
+
+    if (!agreeToTerms) {
+      setError("Please agree to the Terms of Service & Heartist Community Guidelines to continue.");
+      return;
+    }
+
+    setIsCompletingOAuth(true);
+    try {
+      const safeBadge = regBadge && regBadge.toLowerCase() !== "admin" ? regBadge : "first-timer";
+      const profilePayload = {
+        id: oauthPendingUser.id,
+        first_name: formatCapitalizedName(regFirstName.trim()),
+        middle_name: regMiddleName.trim() ? formatCapitalizedName(regMiddleName.trim()) : "",
+        last_name: formatCapitalizedName(regLastName.trim()),
+        email: (oauthPendingUser.email || regEmail).trim(),
+        age: String(computedAge),
+        birth_date: regBirthDate,
+        contact_number: regContact.trim(),
+        badge: safeBadge,
+        avatar_url: selectedAvatar || DEFAULT_AVATAR,
+      };
+
+      const { error: upsertError } = await supabase
+        .from("profiles")
+        .upsert(profilePayload, { onConflict: "id" });
+
+      if (upsertError) throw upsertError;
+
+      // Record default member badge in system_settings
+      try {
+        const { data: currSetting } = await supabase
+          .from("system_settings")
+          .select("value")
+          .eq("id", "user_default_badges")
+          .maybeSingle();
+        const currMap = currSetting?.value && typeof currSetting.value === "object" ? currSetting.value : {};
+        currMap[oauthPendingUser.id] = safeBadge;
+        await supabase.from("system_settings").upsert({
+          id: "user_default_badges",
+          value: currMap,
+          updated_at: new Date().toISOString(),
+        });
+      } catch (e) {}
+
+      await processPostLogin(oauthPendingUser);
+    } catch (err: any) {
+      setError(err?.message || "Failed to save your profile. Please try again.");
+    } finally {
+      setIsCompletingOAuth(false);
+    }
+  };
 
   /**
    * Loads and normalizes the authoritative administrator email allowlist
@@ -1315,14 +1554,16 @@ export default function LoginPage() {
           <p className="auth-brand-subtitle">
             {activeTab === "verify"
               ? "Verify your email to complete registration"
-              : activeTab === "register"
-                ? "Create your youth ministry member account"
-                : "Sign in to your member account"}
+              : activeTab === "complete_profile"
+                ? "Finish setting up your Heartist member profile"
+                : activeTab === "register"
+                  ? "Create your youth ministry member account"
+                  : "Sign in to your member account"}
           </p>
         </div>
 
-        {/* Segmented Pill Switcher (hidden during Email Verification step) */}
-        {activeTab !== "verify" && (
+        {/* Segmented Pill Switcher (hidden during Email Verification & Google Profile Completion) */}
+        {activeTab !== "verify" && activeTab !== "complete_profile" && (
           <div className="auth-pill-switch" role="tablist" aria-label="Authentication Mode">
             <button
               type="button"
@@ -1361,7 +1602,204 @@ export default function LoginPage() {
         {error && <p className="auth-alert auth-alert-error">{error}</p>}
         {message && <p className="auth-alert auth-alert-success">{message}</p>}
 
-        {activeTab === "verify" ? (
+        {activeTab === "complete_profile" ? (
+          /* ================= FIRST-TIME GOOGLE PROFILE COMPLETION ================= */
+          <form onSubmit={handleCompleteOAuthProfile} className="auth-form">
+            <div className="auth-verified-chip">
+              <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+                <span style={{ fontSize: "0.72rem", color: "#16a34a", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                  Google Account Connected
+                </span>
+                <span style={{ fontSize: "0.86rem", color: "var(--text-main)", fontWeight: 700, wordBreak: "break-all" }}>
+                  {regEmail}
+                </span>
+              </div>
+            </div>
+
+            {/* Compact Profile Photo Picker */}
+            <div
+              className="auth-photo-card"
+              role="button"
+              tabIndex={0}
+              onClick={() => document.getElementById("oauth-avatar-upload")?.click()}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  document.getElementById("oauth-avatar-upload")?.click();
+                }
+              }}
+            >
+              <div className="auth-photo-left">
+                <div className="auth-photo-avatar">
+                  <img src={selectedAvatar || DEFAULT_AVATAR} alt="Profile preview" />
+                </div>
+                <div style={{ minWidth: 0 }}>
+                  <div className="auth-photo-title">Profile Photo</div>
+                  <div className="auth-photo-sub">Tap to upload a different photo (optional)</div>
+                </div>
+              </div>
+              {selectedAvatar && selectedAvatar !== DEFAULT_AVATAR && (
+                <button
+                  type="button"
+                  className="auth-photo-reset"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedAvatar(DEFAULT_AVATAR);
+                  }}
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+            <input
+              type="file"
+              id="oauth-avatar-upload"
+              accept="image/*"
+              style={{ display: "none" }}
+              onChange={handleAvatarUpload}
+            />
+
+            <div className="auth-two-col">
+              <div className="auth-field">
+                <label htmlFor="oauth-first-name" className="auth-label">First Name</label>
+                <input
+                  id="oauth-first-name"
+                  type="text"
+                  placeholder="Richford"
+                  value={regFirstName}
+                  onChange={(e) => setRegFirstName(formatCapitalizedName(e.target.value))}
+                  className="auth-input"
+                  style={{ textTransform: "capitalize" }}
+                />
+              </div>
+              <div className="auth-field">
+                <label htmlFor="oauth-last-name" className="auth-label">Last Name</label>
+                <input
+                  id="oauth-last-name"
+                  type="text"
+                  placeholder="Lozano"
+                  value={regLastName}
+                  onChange={(e) => setRegLastName(formatCapitalizedName(e.target.value))}
+                  className="auth-input"
+                  style={{ textTransform: "capitalize" }}
+                />
+              </div>
+            </div>
+
+            <div className="auth-two-col">
+              <div className="auth-field">
+                <div className="auth-label-row">
+                  <label htmlFor="oauth-birthday" className="auth-label">Birthday</label>
+                  {regBirthDate && (
+                    <span style={{ fontSize: "0.72rem", fontWeight: 700, color: isAgeProhibited ? "#ef4444" : "var(--neon-yellow)" }}>
+                      {regComputedAge} yrs
+                    </span>
+                  )}
+                </div>
+                <input
+                  id="oauth-birthday"
+                  type="date"
+                  value={regBirthDate}
+                  onChange={(e) => setRegBirthDate(e.target.value)}
+                  className="auth-input"
+                  style={{ borderColor: isAgeProhibited ? "#ef4444" : undefined }}
+                />
+                {isAgeProhibited && (
+                  <span style={{ fontSize: "0.72rem", color: "#ef4444", fontFamily: "var(--font-outfit)" }}>
+                    Ages 6 and above only.
+                  </span>
+                )}
+              </div>
+
+              <div className="auth-field">
+                <label htmlFor="oauth-contact" className="auth-label">
+                  Contact <span className="auth-label-optional">(Optional)</span>
+                </label>
+                <input
+                  id="oauth-contact"
+                  type="tel"
+                  placeholder="09XX XXX XXXX"
+                  value={regContact}
+                  onChange={(e) => setRegContact(e.target.value.replace(/[^0-9+\-\s]/g, "").slice(0, 16))}
+                  className="auth-input"
+                />
+              </div>
+            </div>
+
+            <div className="auth-field">
+              <label className="auth-label">Select Badge</label>
+              <CustomDropdown
+                options={ROLES.map((r) => ({
+                  value: r.id,
+                  label: r.label,
+                  color: r.color,
+                  renderLabel: (isSelected: boolean) => (
+                    <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                      <BadgeIcon badge={r.id} size={18} color={r.color} />
+                      <span style={{ color: isSelected ? r.color : "var(--text-main)", fontWeight: isSelected ? "700" : "500", fontFamily: "var(--font-outfit)" }}>
+                        {r.title}
+                      </span>
+                    </div>
+                  ),
+                }))}
+                value={regBadge}
+                onChange={(val) => setRegBadge(val)}
+              />
+            </div>
+
+            <div className="auth-terms-box">
+              <input
+                type="checkbox"
+                id="oauth-agree-terms"
+                checked={agreeToTerms}
+                onChange={(e) => {
+                  const isChecked = e.target.checked;
+                  setAgreeToTerms(isChecked);
+                  if (isChecked) setShowGuidelinesModal(true);
+                }}
+                style={{ width: "17px", height: "17px", marginTop: "2px", cursor: "pointer", accentColor: "var(--neon-yellow)", flexShrink: 0 }}
+              />
+              <label htmlFor="oauth-agree-terms" style={{ fontSize: "0.8rem", color: "var(--text-muted)", fontFamily: "var(--font-outfit)", cursor: "pointer", lineHeight: 1.45 }}>
+                I agree to the{" "}
+                <button
+                  type="button"
+                  className="auth-link-btn"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setShowGuidelinesModal(true);
+                  }}
+                  style={{ fontSize: "0.8rem", textDecoration: "underline", display: "inline" }}
+                >
+                  Terms of Service &amp; Heartist Community Guidelines
+                </button>
+              </label>
+            </div>
+
+            <button
+              type="submit"
+              disabled={isCompletingOAuth || !regFirstName.trim() || !regLastName.trim() || !regBirthDate || isAgeProhibited || !agreeToTerms}
+              className="auth-btn-primary"
+            >
+              {isCompletingOAuth && <span className="heartist-spinner" style={{ borderColor: "rgba(0,0,0,0.2)", borderTopColor: "#111" }} />}
+              {isCompletingOAuth ? "Saving Profile..." : "Complete Sign Up & Enter"}
+            </button>
+
+            <button
+              type="button"
+              className="auth-link-btn"
+              style={{ color: "var(--text-muted)", fontWeight: 600, textAlign: "center" }}
+              onClick={async () => {
+                await supabase.auth.signOut();
+                setOauthPendingUser(null);
+                setActiveTab("login");
+                setError("");
+                setMessage("");
+              }}
+            >
+              Use a different account
+            </button>
+          </form>
+        ) : activeTab === "verify" ? (
           /* ================= 6-DIGIT EMAIL VERIFICATION VIEW ================= */
           <form onSubmit={handleVerifyOtp} className="auth-form" style={{ alignItems: "center" }}>
             <div style={{ textAlign: "center", width: "100%" }}>
@@ -1530,6 +1968,22 @@ export default function LoginPage() {
             <button type="submit" disabled={isLoggingIn} className="auth-btn-primary">
               {isLoggingIn && <span className="heartist-spinner" style={{ borderColor: "rgba(0,0,0,0.2)", borderTopColor: "#111" }} />}
               {isLoggingIn ? "Signing In..." : "Sign In"}
+            </button>
+
+            <div className="auth-or-divider">or</div>
+
+            <button
+              type="button"
+              disabled={isGoogleLoading || isLoggingIn}
+              onClick={handleGoogleSignIn}
+              className="auth-btn-google"
+            >
+              {isGoogleLoading ? (
+                <span className="heartist-spinner" style={{ width: "16px", height: "16px", borderWidth: "2px" }} />
+              ) : (
+                <GoogleLogo />
+              )}
+              <span>{isGoogleLoading ? "Connecting to Google..." : "Continue with Google"}</span>
             </button>
 
             <div className="auth-footer-divider" />
@@ -1737,6 +2191,22 @@ export default function LoginPage() {
                   className="auth-btn-primary"
                 >
                   Continue to Security &amp; Badge
+                </button>
+
+                <div className="auth-or-divider">or</div>
+
+                <button
+                  type="button"
+                  disabled={isGoogleLoading}
+                  onClick={handleGoogleSignIn}
+                  className="auth-btn-google"
+                >
+                  {isGoogleLoading ? (
+                    <span className="heartist-spinner" style={{ width: "16px", height: "16px", borderWidth: "2px" }} />
+                  ) : (
+                    <GoogleLogo />
+                  )}
+                  <span>{isGoogleLoading ? "Connecting to Google..." : "Sign up with Google"}</span>
                 </button>
               </>
             ) : (
