@@ -1,0 +1,24 @@
+{
+  "name": "@heartist/admin",
+  "version": "2.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3001",
+    "build": "next build",
+    "start": "next start -p 3001",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@heartist/security": "*",
+    "@heartist/shared": "*",
+    "@supabase/supabase-js": "^2.108.2",
+    "emoji-picker-react": "^4.19.1",
+    "leaflet": "^1.9.4",
+    "next": "16.2.9",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "react-easy-crop": "^6.0.2",
+    "react-leaflet": "^5.0.0"
+  }
+}

@@ -1,36 +1,65 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Heartist Ministry Portal — Hardened Hybrid Monorepo
 
-## Getting Started
+Unified `npm workspaces` monorepo powering two independently deployed Next.js 16 websites connected to a shared Supabase backend:
 
-First, run the development server:
+- **Member Portal (`apps/portal`)** — Public ministry hub (`https://www.heartistportal.com`), completely isolated with **zero `/admin` routes** or admin authentication logic.
+- **Admin Portal (`apps/admin`)** — Dedicated, zero-trust administrative console (`https://admin.heartistportal.com`) featuring Email + Password only login, server-verified JWT + admin allowlist guards, encrypted single-use admin invites, idempotency validation, and an append-only Security Audit Logs viewer (`/audit-logs`).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Monorepo Architecture
+
+```text
+heartist/
+├── apps/
+│   ├── portal/                  # @heartist/portal — Public Member Website (port 3000)
+│   └── admin/                   # @heartist/admin  — Isolated Admin Website (port 3001)
+├── packages/
+│   ├── security/                # @heartist/security — AES-256-GCM, Idempotency, Validation, Audit Logger, Admin Auth
+│   └── shared/                  # @heartist/shared   — Shared Supabase sync services, utils, and UI components
+├── supabase/migrations/
+│   └── 001_security_tables_and_rls.sql  # audit_logs, idempotency_keys, admin_invites + PostgreSQL RLS
+├── scripts/
+│   └── audit-secrets.mjs        # Automated secret-hygiene & NEXT_PUBLIC_ leak scanner
+├── .specify/                    # GitHub Spec Kit governance (constitution.md, templates, feature tracker)
+└── specs/                       # Spec-Driven Development artifacts (spec.md, plan.md, tasks.md)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Quick Commands
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```powershell
+# Install workspace dependencies
+npm install
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+# Run Member Portal (http://localhost:3000) and Admin Portal (http://localhost:3001)
+npm run dev:portal
+npm run dev:admin
 
-## Learn More
+# Run automated security unit & contract tests (21 tests)
+npm run test:security
 
-To learn more about Next.js, take a look at the following resources:
+# Run automated secret-leak & portal-isolation audit
+npm run audit:secrets
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+# Run TypeScript checks and production builds across all workspaces
+npm run typecheck:all
+npm run build:all
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Security Highlights (Constitution v1.0.0)
 
-## Deploy on Vercel
+1. **Zero-Trust Admin Authorization**: All admin pages under `apps/admin/app/(protected)/` are wrapped by `AdminAuthGuard` calling `POST /api/admin/auth/verify` (Bearer JWT + server-side `admin_emails` verification), backed by PostgreSQL Row Level Security (`public.is_heartist_admin()`).
+2. **Secret Hygiene**: Private secrets (`SUPABASE_SERVICE_ROLE_KEY`, `HEARTIST_ENCRYPTION_KEY`) live strictly in server-only environment variables on `apps/admin` — never prefixed with `NEXT_PUBLIC_` and never imported in `apps/portal`.
+3. **Cross-Cutting Controls (`@heartist/security`)**:
+   - **AES-256-GCM Encryption & SHA-256 Hashing** (`encryption.ts`) for single-use expiring admin invitations and hashed IP audit correlation.
+   - **Deterministic Idempotency & Input Validation** (`idempotency.ts`, `validation.ts`) guarding all mutating `/api/admin/*` endpoints against double-clicks and replays.
+   - **Append-Only Redacted Audit Logging** (`auditLogger.ts`) writing immutable records to `public.audit_logs` with automatic redaction of passwords, tokens, and keys.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Dual Vercel Deployment
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Both websites deploy automatically from this single GitHub repository (`dev` for preview URLs, `main` for production):
+
+| Vercel Project | Root Directory | `dev` Branch | `main` Branch |
+|---|---|---|---|
+| **Heartist Member Portal** | `apps/portal` | User Dev Preview URL | `https://www.heartistportal.com` |
+| **Heartist Admin Portal** | `apps/admin` | Admin Dev Preview URL | `https://admin.heartistportal.com` |
+
+See `specs/001-secure-admin-monorepo/quickstart.md` for full setup, SQL migration, and Vercel Ignored Build Step instructions.

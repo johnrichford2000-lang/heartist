@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "incremental": true,
+    "plugins": [{ "name": "next" }],
+    "paths": {
+      "@/lib/*": ["../../packages/shared/src/lib/*"],
+      "@/utils/*": ["../../packages/shared/src/utils/*"],
+      "@/components/*": ["./components/*", "../../packages/shared/src/components/*"],
+      "@heartist/shared": ["../../packages/shared/src/index.ts"],
+      "@heartist/security": ["../../packages/security/src/index.ts"],
+      "@heartist/security/headers": ["../../packages/security/src/headers.ts"],
+      "@/*": ["./*"]
+    }
+  },
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", ".next/dev/types/**/*.ts", "**/*.mts"],
+  "exclude": ["node_modules"]
+}
