@@ -3850,6 +3850,120 @@ html[data-theme="light"] .auth-btn-google:hover:not(:disabled) {
   border-color: #cca800;
 }
 
+/* =========================================================
+   GLOBAL SHIMMER SKELETON LOADING SYSTEM (DARK & LIGHT MODE)
+   Replaces circular spinners across all 11 Member Portal views
+   ========================================================= */
+
+@keyframes heartistSkeletonShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.sk-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.055) 25%,
+    rgba(255, 255, 255, 0.13) 50%,
+    rgba(255, 255, 255, 0.055) 75%
+  );
+  background-size: 200% 100%;
+  animation: heartistSkeletonShimmer 1.45s ease-in-out infinite;
+  border-radius: 8px;
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk-shimmer {
+    animation: none;
+  }
+}
+
+.sk-circle {
+  border-radius: 50% !important;
+  flex-shrink: 0;
+}
+
+.sk-pill {
+  border-radius: 999px !important;
+}
+
+.sk-card {
+  width: 100%;
+  border-radius: 16px;
+  padding: 18px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-sizing: border-box;
+}
+
+.sk-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.sk-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sk-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+
+.sk-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+
+@media (max-width: 520px) {
+  .sk-grid-2-responsive {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    width: 100%;
+  }
+}
+
+@media (min-width: 521px) {
+  .sk-grid-2-responsive {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    width: 100%;
+  }
+}
+
+/* Light Mode Shimmer Calibration */
+html[data-theme="light"] .sk-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(24, 24, 27, 0.07) 25%,
+    rgba(24, 24, 27, 0.14) 50%,
+    rgba(24, 24, 27, 0.07) 75%
+  );
+  background-size: 200% 100%;
+}
+
+html[data-theme="light"] .sk-card {
+  background: #ffffff;
+  border-color: rgba(24, 24, 27, 0.09);
+  box-shadow: 0 2px 8px rgba(24, 24, 27, 0.04);
+}
+
+
 
 
 

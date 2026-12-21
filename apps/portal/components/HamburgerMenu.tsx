@@ -17,6 +17,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 import { supabase } from "@/lib/supabase";
 import { formatCapitalizedName, formatFullName } from "@/utils/formatName";
 import BadgeIcon, { BadgePill, getBadgeDefinition } from "@/components/BadgeIcon";
+import { BurgerMenuProfileSkeleton } from "@/components/PortalSkeletons";
 
 const DEFAULT_AVATAR = "https://zdnmideipijqfehgzmos.supabase.co/storage/v1/object/public/avatars/default_avatar.jpg";
 
@@ -39,6 +40,7 @@ export default function HamburgerMenu() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [activeUser, setActiveUser] = useState<any>(null);
+  const [isMenuLoading, setIsMenuLoading] = useState(true);
   const [avatarLoadStage, setAvatarLoadStage] = useState<"primary" | "default" | "fallback">("primary");
   const [hasUnreadMessages, setHasUnreadMessages] = useState(false);
   const [adminReportsCount, setAdminReportsCount] = useState(0);
@@ -191,6 +193,7 @@ export default function HamburgerMenu() {
             setActiveUser(null);
             setHasUnreadMessages(false);
           }
+          setIsMenuLoading(false);
       };
 
       // 1. Web BroadcastChannel for same-browser instant sync (0ms)
@@ -313,7 +316,9 @@ export default function HamburgerMenu() {
 
       {/* Sidebar Content */}
       <div className={`sidebar ${isOpen ? "open" : ""}`}>
-        {isLoggedIn && activeUser ? (() => {
+        {isMenuLoading ? (
+          <BurgerMenuProfileSkeleton />
+        ) : isLoggedIn && activeUser ? (() => {
           const userBadge = isAdmin ? "Admin" : (activeUser.badge || "first-timer");
           const badgeDef = getBadgeDefinition(userBadge);
           const teamColor = (() => {

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ALL_SONGS as DEFAULT_SONGS } from "../songsData";
 import HeartistLogo from "@/components/HeartistLogo";
 import { fetchSystemSetting } from "@/lib/fusionSync";
+import { Sk } from "@/components/PortalSkeletons";
 
 export default function SongLyricsPage({ params }: { params: Promise<{ id: string }> }) {
   // In Next.js 15, params is a Promise and must be unwrapped
@@ -27,8 +28,22 @@ export default function SongLyricsPage({ params }: { params: Promise<{ id: strin
 
   if (isLoading) {
     return (
-      <main className="app-container" style={{ textAlign: "center", paddingTop: "100px" }}>
-        <p style={{ color: "var(--text-muted)", fontFamily: "var(--font-outfit)" }}>Loading song...</p>
+      <main className="app-container" style={{ paddingBottom: "120px" }} aria-busy="true" aria-label="Loading song lyrics">
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "8px", marginBottom: "24px" }}>
+          <Sk w={140} h={22} />
+          <Sk w={90} h={13} className="sk-pill" />
+        </div>
+        <div className="sk-card" style={{ padding: "24px", marginBottom: "24px", display: "flex", flexDirection: "column", alignItems: "center", gap: "12px" }}>
+          <Sk w="100%" h={210} style={{ borderRadius: "10px", marginBottom: "6px" }} />
+          <Sk w="62%" h={24} />
+          <Sk w="38%" h={15} />
+        </div>
+        <div className="sk-card" style={{ padding: "26px 20px", display: "flex", flexDirection: "column", alignItems: "center", gap: "12px" }}>
+          <Sk w={90} h={18} style={{ marginBottom: "8px" }} />
+          {[78, 88, 66, 84, 72, 90, 60].map((w, i) => (
+            <Sk key={i} w={`${w}%`} h={14} />
+          ))}
+        </div>
       </main>
     );
   }

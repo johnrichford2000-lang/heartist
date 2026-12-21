@@ -1,5 +1,10 @@
 "use client";
 import { formatCapitalizedName, formatFullName } from "@/utils/formatName";
+import {
+  CanvasFeedSkeleton,
+  CanvasReactionsSkeleton,
+  CanvasCommentsSkeleton,
+} from "@/components/PortalSkeletons";
 import { dispatchNotification } from "@/lib/notificationsSync";
 import { formatTimeAgo as formatRelativeTime } from "@/lib/timeAgo";
 import MentionTextarea from "@/components/MentionTextarea";
@@ -373,6 +378,9 @@ export default function CanvasPage() {
   ];
 
   const [posts, setPosts] = useState<any[]>([]);
+  const [isCanvasLoading, setIsCanvasLoading] = useState(true);
+  const [isCommentsSyncing, setIsCommentsSyncing] = useState(false);
+  const [isReactionsSyncing, setIsReactionsSyncing] = useState(false);
   const [blockedUsers, setBlockedUsers] = useState<string[]>([]);
   const [penalties, setPenalties] = useState<Record<string, number>>({});
   const [warnedPosts, setWarnedPosts] = useState<string[]>([]);
@@ -582,6 +590,8 @@ export default function CanvasPage() {
           setPosts(cleaned);
         } catch (e) {
           console.error("Failed to load posts from DB", e);
+        } finally {
+          setIsCanvasLoading(false);
         }
 
         let parsed: any = null;
@@ -920,6 +930,30 @@ export default function CanvasPage() {
   const [replyDefaultValue, setReplyDefaultValue] = useState("");
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const [adminHighlight, setAdminHighlight] = useState(false);
+  useEffect(() => {
+    if (openCommentId === null) {
+      setIsCommentsSyncing(false);
+      return;
+    }
+    if (isCanvasLoading || allProfiles.length === 0) {
+      setIsCommentsSyncing(true);
+      const timer = setTimeout(() => setIsCommentsSyncing(false), 320);
+      return () => clearTimeout(timer);
+    }
+  }, [openCommentId, isCanvasLoading, allProfiles.length]);
+
+  useEffect(() => {
+    if (reactionModalUsers === null) {
+      setIsReactionsSyncing(false);
+      return;
+    }
+    if (isCanvasLoading || allProfiles.length === 0) {
+      setIsReactionsSyncing(true);
+      const timer = setTimeout(() => setIsReactionsSyncing(false), 320);
+      return () => clearTimeout(timer);
+    }
+  }, [reactionModalUsers, isCanvasLoading, allProfiles.length]);
+
   const [expandedPosts, setExpandedPosts] = useState<(string | number)[]>([]);
   const [expandedComments, setExpandedComments] = useState<(string | number)[]>(
     [],
@@ -3406,7 +3440,9 @@ return (
                     gap: "20px",
                   }}
                 >
-                  {feedSection.items.length === 0 ? (
+                  {isCanvasLoading && feedSection.showDropdown ? (
+                    <CanvasFeedSkeleton count={3} />
+                  ) : feedSection.items.length === 0 ? (
                     <div
                       style={{
                         textAlign: "center",
@@ -4491,6 +4527,9 @@ return (
               }}
             >
               {(() => {
+                if (isReactionsSyncing || isCanvasLoading) {
+                  return <CanvasReactionsSkeleton count={4} />;
+                }
                 if (reactionModalUsers?.length === 0) {
                   return (
                     <p
@@ -4690,7 +4729,9 @@ return (
                   paddingBottom: "10px",
                 }}
               >
-                {modalPost.comments && modalPost.comments.length > 0 ? (
+                {isCommentsSyncing || isCanvasLoading ? (
+                  <CanvasCommentsSkeleton count={3} />
+                ) : modalPost.comments && modalPost.comments.length > 0 ? (
                   (() => {
                     const accounts = allProfiles;
                     return modalPost.comments.map((comment: any) => {

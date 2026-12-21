@@ -7,12 +7,14 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { formatCapitalizedName, formatFullName } from "@/utils/formatName";
 import { formatTimeAgo, isNotificationExpired, formatNotificationMessage, purgeExpiredNotifications } from "@/lib/timeAgo";
+import { NotificationsPageSkeleton, NotificationListSkeleton, Sk } from "@/components/PortalSkeletons";
 
 export default function NotificationsPage() {
   const router = useRouter();
   const [notifications, setNotifications] = useState<any[]>([]);
   const [accounts, setAccounts] = useState<any[]>([]);
   const [isAuthorized, setIsAuthorized] = useState(false);
+  const [isNotifsLoading, setIsNotifsLoading] = useState(true);
   const [, setTimeTicker] = useState(0);
 
   const isFetchingRef = useRef(false);
@@ -465,6 +467,8 @@ export default function NotificationsPage() {
          }
       } catch (e) {
          console.error("Failed to load inbox", e);
+     } finally {
+         setIsNotifsLoading(false);
      }
   };
 
@@ -564,7 +568,7 @@ export default function NotificationsPage() {
     };
   };
 
-  if (!isAuthorized) return null;
+  if (!isAuthorized) return <NotificationsPageSkeleton />;
 
   return (
     <main
@@ -816,7 +820,7 @@ export default function NotificationsPage() {
                   textAlign: "center",
                 }}
               >
-                {count}
+                {isNotifsLoading ? <Sk w={12} h={10} className="sk-pill" /> : count}
               </span>
             </button>
           );
@@ -825,7 +829,9 @@ export default function NotificationsPage() {
 
       <section>
         <div style={{ display: "flex", flexDirection: "column", gap: "15px" }}>
-          {filteredNotifications.length === 0 ? (
+          {isNotifsLoading ? (
+            <NotificationListSkeleton count={5} />
+          ) : filteredNotifications.length === 0 ? (
             <div
               style={{
                 textAlign: "center",

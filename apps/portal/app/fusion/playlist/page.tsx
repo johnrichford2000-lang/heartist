@@ -5,12 +5,14 @@ import Link from "next/link";
 import HeartistLogo from "@/components/HeartistLogo";
 import { fetchSystemSetting } from "@/lib/fusionSync";
 import { ALL_SONGS as DEFAULT_SONGS } from "./songsData";
+import { Sk } from "@/components/PortalSkeletons";
 
 export default function PlaylistPage() {
   const CAMPS = ["Fusion 1", "Fusion 2", "Fusion 3"];
   const [selectedCamp, setSelectedCamp] = useState(CAMPS[0]);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [allSongs, setAllSongs] = useState<any[]>([]);
+  const [isPlaylistLoading, setIsPlaylistLoading] = useState(true);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -25,8 +27,12 @@ export default function PlaylistPage() {
 
   useEffect(() => {
     const loadData = async () => {
-      const dbSongs = await fetchSystemSetting("fusionPlaylist");
-      setAllSongs(dbSongs && dbSongs.length > 0 ? dbSongs : DEFAULT_SONGS);
+      try {
+        const dbSongs = await fetchSystemSetting("fusionPlaylist");
+        setAllSongs(dbSongs && dbSongs.length > 0 ? dbSongs : DEFAULT_SONGS);
+      } finally {
+        setIsPlaylistLoading(false);
+      }
     };
     loadData();
   }, []);
@@ -193,7 +199,24 @@ export default function PlaylistPage() {
       <section>
         <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
           
-          {dayKeys.length === 0 ? (
+          {isPlaylistLoading ? (
+            <div className="sk-stack" style={{ gap: "12px" }} aria-busy="true" aria-label="Loading worship playlist">
+              <Sk w={110} h={16} style={{ marginBottom: "6px" }} />
+              {[0, 1, 2, 3, 4].map((i) => (
+                <div key={i} className="sk-card" style={{ padding: "13px 15px", display: "flex", alignItems: "center", gap: "14px" }}>
+                  <Sk w={28} h={20} style={{ borderRadius: "6px", flexShrink: 0 }} />
+                  <div className="sk-stack" style={{ gap: "6px", flex: 1 }}>
+                    <Sk w={`${54 + (i % 3) * 14}%`} h={15} />
+                    <div className="sk-row" style={{ gap: "8px" }}>
+                      <Sk w={74} h={14} className="sk-pill" />
+                      <Sk w={96} h={12} />
+                    </div>
+                  </div>
+                  <Sk w={18} h={24} className="sk-pill" />
+                </div>
+              ))}
+            </div>
+          ) : dayKeys.length === 0 ? (
             <p style={{ textAlign: "center", color: "var(--text-muted)", fontStyle: "italic", padding: "40px 0" }}>
               No songs found for this camp.
             </p>

@@ -7,6 +7,7 @@ import CustomDropdown, { DropdownOption } from "@/components/CustomDropdown";
 import { supabase } from "@/lib/supabase";
 import { getCurrentUser, CurrentUser } from "@/lib/authHelper";
 import { createNotification } from "@/lib/notificationsSync";
+import { Sk } from "@/components/PortalSkeletons";
 
 interface FormRecord {
   id: string;
@@ -58,6 +59,7 @@ export default function GetInvolvedPage() {
 
   // Picture State (Auto-resizing & zero emojis, stored in Supabase system_settings)
   const [bannerUrl, setBannerUrl] = useState<string>("");
+  const [loadingBanner, setLoadingBanner] = useState<boolean>(true);
   const [bannerNotice, setBannerNotice] = useState<string>("");
   const [isUploadingBanner, setIsUploadingBanner] = useState(false);
   const [showRemoveModal, setShowRemoveModal] = useState(false);
@@ -294,6 +296,8 @@ export default function GetInvolvedPage() {
         }
       } catch (err) {
         console.error("Error fetching picture:", err);
+      } finally {
+        setLoadingBanner(false);
       }
     }
 
@@ -802,7 +806,9 @@ export default function GetInvolvedPage() {
 
         {/* PICTURE PLACEHOLDER (AUTO-RESIZING & ZERO EMOJIS) */}
         <div style={{ marginBottom: "30px" }}>
-          {bannerUrl ? (
+          {loadingBanner ? (
+            <Sk w="100%" h={180} style={{ borderRadius: "14px" }} />
+          ) : bannerUrl ? (
             <div
               style={{
                 width: "100%",
@@ -946,8 +952,15 @@ export default function GetInvolvedPage() {
 
         {/* ADMIN VIEW vs USER CONTACT FORM */}
         {loadingAuth ? (
-          <div style={{ textAlign: "center", padding: "40px", color: "var(--text-muted)", fontFamily: "var(--font-outfit)" }}>
-            Loading...
+          <div className="sk-stack" style={{ gap: "14px", padding: "8px 0" }} aria-busy="true" aria-label="Loading get involved form">
+            <div className="sk-grid-2">
+              <Sk w="100%" h={44} style={{ borderRadius: "10px" }} />
+              <Sk w="100%" h={44} style={{ borderRadius: "10px" }} />
+            </div>
+            <Sk w="100%" h={44} style={{ borderRadius: "10px" }} />
+            <Sk w="100%" h={44} style={{ borderRadius: "10px" }} />
+            <Sk w="100%" h={96} style={{ borderRadius: "10px" }} />
+            <Sk w="100%" h={48} style={{ borderRadius: "10px" }} />
           </div>
         ) : isAdmin && adminViewMode === "submissions" ? (
           <div>
@@ -1030,8 +1043,16 @@ export default function GetInvolvedPage() {
             {/* CONNECTED USERS EXPANDABLE BOXES (REAL USER SUBMISSIONS ONLY) */}
             <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
               {loadingSubmissions ? (
-                <div style={{ textAlign: "center", padding: "40px", color: "var(--text-muted)", fontFamily: "var(--font-outfit)" }}>
-                  Loading submissions from Supabase...
+                <div className="sk-stack" style={{ gap: "12px" }} aria-busy="true" aria-label="Loading submissions">
+                  {[0, 1, 2].map((i) => (
+                    <div key={i} className="sk-card" style={{ padding: "16px" }}>
+                      <div className="sk-row" style={{ justifyContent: "space-between", marginBottom: "10px" }}>
+                        <Sk w="48%" h={15} />
+                        <Sk w={74} h={20} className="sk-pill" />
+                      </div>
+                      <Sk w="78%" h={12} />
+                    </div>
+                  ))}
                 </div>
               ) : filteredSubmissions.length === 0 ? (
                 <div
@@ -2130,8 +2151,17 @@ export default function GetInvolvedPage() {
           {showUserEntries && (
             <div style={{ marginTop: "22px", display: "flex", flexDirection: "column", gap: "16px" }}>
               {loadingUserEntries ? (
-                <div style={{ textAlign: "center", padding: "30px", color: "var(--text-muted)", fontFamily: "var(--font-outfit)" }}>
-                  Loading your entries from Supabase...
+                <div className="sk-stack" style={{ gap: "12px" }} aria-busy="true" aria-label="Loading your entries">
+                  {[0, 1].map((i) => (
+                    <div key={i} className="sk-card" style={{ padding: "16px" }}>
+                      <div className="sk-row" style={{ justifyContent: "space-between", marginBottom: "10px" }}>
+                        <Sk w={110} h={20} className="sk-pill" />
+                        <Sk w={76} h={12} />
+                      </div>
+                      <Sk w="90%" h={13} style={{ marginBottom: "6px" }} />
+                      <Sk w="62%" h={13} />
+                    </div>
+                  ))}
                 </div>
               ) : userEntries.length === 0 ? (
                 <div

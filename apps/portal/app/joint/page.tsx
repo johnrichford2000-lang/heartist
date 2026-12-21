@@ -6,8 +6,12 @@ import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import HeartistLogo from "@/components/HeartistLogo";
 import CustomDropdown from "@/components/CustomDropdown";
+import { Sk, HynEventDetailsSkeleton, HynEventCompassSkeleton, HynHighlightsSkeleton } from "@/components/PortalSkeletons";
 
-const LocationMap = dynamic(() => import('@/components/LocationMap'), { ssr: false, loading: () => <div style={{height: "200px", display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.5)", borderRadius: "12px", border: "2px solid rgba(255,255,255,0.1)"}}>Loading Map...</div> });
+const LocationMap = dynamic(() => import('@/components/LocationMap'), {
+  ssr: false,
+  loading: () => <Sk w="100%" h={200} style={{ borderRadius: "12px" }} />,
+});
 
 export default function JointFellowshipPage() {
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
@@ -26,47 +30,52 @@ export default function JointFellowshipPage() {
   const [hynStatus, setHynStatus] = useState("Open");
   const [hynLat, setHynLat] = useState<number | null>(null);
   const [hynLng, setHynLng] = useState<number | null>(null);
+  const [isHynLoading, setIsHynLoading] = useState(true);
 
-  const loadHynData = async (iteration: string) => {
-    const iterId = parseInt(iteration);
-    const { data } = await supabase.from('hyn_events').select('*').eq('id', iterId).single();
-    if (data) {
-      setHynLocation(data);
-      setHynTheme(data.theme || "TBA");
-        setHynDate(data.date || "--,--,----");
-      setHynTime(data.time || "--");
-      setHynStatus(data.status || "Open");
-      setHynLat(data.lat || null);
-      setHynLng(data.lng || null);
-      setHynTargetDate(data.target_date || "");
-      setHynHighlights(data.highlights && data.highlights.length > 0 ? data.highlights : []);
-      
-      const { data: rsvps } = await supabase.from('hyn_rsvps').select('*').eq('event_id', iterId);
-      let rsvpd = false;
-      if (rsvps && rsvps.length > 0) {
-        const activeUserStr = localStorage.getItem("activeUser");
-          if (activeUserStr) {
-            try {
-              const userObj = JSON.parse(activeUserStr);
-              const activeName = userObj.firstName + (userObj.lastName ? " " + userObj.lastName : "");
-              rsvpd = rsvps.some((r:any) => r.username === activeName);
-            } catch(e) {}
-          }
+  const loadHynData = async (iteration: string, showSkeleton = false) => {
+    if (showSkeleton) setIsHynLoading(true);
+    try {
+      const iterId = parseInt(iteration);
+      const { data } = await supabase.from('hyn_events').select('*').eq('id', iterId).single();
+      if (data) {
+        setHynLocation(data);
+        setHynTheme(data.theme || "TBA");
+          setHynDate(data.date || "--,--,----");
+        setHynTime(data.time || "--");
+        setHynStatus(data.status || "Open");
+        setHynLat(data.lat || null);
+        setHynLng(data.lng || null);
+        setHynTargetDate(data.target_date || "");
+        setHynHighlights(data.highlights && data.highlights.length > 0 ? data.highlights : []);
+        
+        const { data: rsvps } = await supabase.from('hyn_rsvps').select('*').eq('event_id', iterId);
+        let rsvpd = false;
+        if (rsvps && rsvps.length > 0) {
+          const activeUserStr = localStorage.getItem("activeUser");
+            if (activeUserStr) {
+              try {
+                const userObj = JSON.parse(activeUserStr);
+                const activeName = userObj.firstName + (userObj.lastName ? " " + userObj.lastName : "");
+                rsvpd = rsvps.some((r:any) => r.username === activeName);
+              } catch(e) {}
+            }
+        }
+        setIsRegistered(rsvpd);
+      } else {
+        setHynLocation(null);
+        setHynTheme("TBA");
+          setHynDate("--,--,----");
+        setHynTime("--");
+        setHynStatus("Open");
+        setHynLat(null);
+        setHynLng(null);
+        setHynTargetDate("");
+        setHynHighlights([]);
+        setIsRegistered(false);
       }
-      setIsRegistered(rsvpd);
-    } else {
-      setHynLocation(null);
-      setHynTheme("TBA");
-        setHynDate("--,--,----");
-      setHynTime("--");
-      setHynStatus("Open");
-      setHynLat(null);
-      setHynLng(null);
-      setHynTargetDate("");
-      setHynHighlights([]);
-      setIsRegistered(false);
+    } finally {
+      setIsHynLoading(false);
     }
-  
   };
 
   const fetchItersAndData = async () => {
@@ -301,33 +310,42 @@ export default function JointFellowshipPage() {
         </h2>
         
         <div style={{ display: "flex", gap: "15px", justifyContent: "center", flexWrap: "wrap" }}>
-          {[
-            { label: "DAYS", value: timeLeft.days },
-            { label: "HOURS", value: timeLeft.hours },
-            { label: "MINS", value: timeLeft.minutes },
-            { label: "SECS", value: timeLeft.seconds },
-          ].map((item, idx) => (
-            <div key={idx} style={{ 
-              width: "75px", 
-              height: "75px", 
-              borderRadius: "50%", 
-              border: "2px solid rgba(255, 234, 0, 0.5)", 
-              display: "flex", 
-              flexDirection: "column", 
-              alignItems: "center", 
-              justifyContent: "center",
-              background: "rgba(0,0,0,0.3)",
-              boxShadow: "0 0 15px rgba(255, 234, 0, 0.1)"
-            }}>
-              <span style={{ fontSize: "1.4rem", fontWeight: "bold", color: "var(--neon-white)", fontFamily: "var(--font-outfit)" }}>{item.value}</span>
-              <span style={{ fontSize: "0.65rem", color: "var(--neon-yellow)", letterSpacing: "1px" }}>{item.label}</span>
-            </div>
-          ))}
+          {isHynLoading ? (
+            [0, 1, 2, 3].map((idx) => (
+              <Sk key={idx} w={75} h={75} className="sk-circle" />
+            ))
+          ) : (
+            [
+              { label: "DAYS", value: timeLeft.days },
+              { label: "HOURS", value: timeLeft.hours },
+              { label: "MINS", value: timeLeft.minutes },
+              { label: "SECS", value: timeLeft.seconds },
+            ].map((item, idx) => (
+              <div key={idx} style={{ 
+                width: "75px", 
+                height: "75px", 
+                borderRadius: "50%", 
+                border: "2px solid rgba(255, 234, 0, 0.5)", 
+                display: "flex", 
+                flexDirection: "column", 
+                alignItems: "center", 
+                justifyContent: "center",
+                background: "rgba(0,0,0,0.3)",
+                boxShadow: "0 0 15px rgba(255, 234, 0, 0.1)"
+              }}>
+                <span style={{ fontSize: "1.4rem", fontWeight: "bold", color: "var(--neon-white)", fontFamily: "var(--font-outfit)" }}>{item.value}</span>
+                <span style={{ fontSize: "0.65rem", color: "var(--neon-yellow)", letterSpacing: "1px" }}>{item.label}</span>
+              </div>
+            ))
+          )}
         </div>
       </section>
 
       {/* 2. Event Details & Registration */}
       <section style={{ marginBottom: "50px" }}>
+        {isHynLoading ? (
+          <HynEventDetailsSkeleton />
+        ) : (
         <div className="card" style={{ borderLeft: "4px solid var(--neon-white)", background: "linear-gradient(135deg, rgba(255,255,255,0.05) 0%, transparent 100%)", padding: "25px" }}>
           <h2 style={{ fontFamily: "var(--font-outfit)", fontSize: "1.4rem", color: "var(--neon-white)", marginBottom: "20px", textAlign: "center" }}>
             Event Details
@@ -368,17 +386,24 @@ export default function JointFellowshipPage() {
             {hynStatus === "Ended" ? "Registration Ended" : hynStatus === "Close" ? "Registration Closed" : isRegistered ? "You are registered!" : "Register Here"}
           </button>
         </div>
+        )}
       </section>
 
       {/* The Event Compass */}
       <section style={{ marginBottom: "50px" }}>
         <h2 className="section-title">The Event Compass</h2>
+        {isHynLoading ? (
+          <HynEventCompassSkeleton />
+        ) : (
         <div className="card" style={{ padding: "30px", borderLeft: "4px solid var(--neon-yellow)", background: "linear-gradient(135deg, rgba(255,234,0,0.05) 0%, transparent 100%)" }}>
           <div style={{ marginBottom: "20px" }}>
             <label style={{ display: "block", fontSize: "0.85rem", color: "var(--neon-yellow)", marginBottom: "5px", textTransform: "uppercase", letterSpacing: "1px" }}>Select Event Iteration</label>
             <CustomDropdown
               value={selectedHYN}
-              onChange={(val) => setSelectedHYN(val)}
+              onChange={(val) => {
+                setSelectedHYN(val);
+                loadHynData(val, true);
+              }}
               options={hynIterations.map((num) => ({ value: num.toString(), label: `Heart Youth Night ${num}` }))}
             />
           </div>
@@ -421,10 +446,16 @@ export default function JointFellowshipPage() {
             </div>
           )}
         </div>
+        )}
       </section>
 
       {/* 3. Recent Highlights (Carousel) */}
-        {hynHighlights && hynHighlights.length > 0 && (
+        {isHynLoading ? (
+        <section style={{ marginBottom: "50px" }}>
+          <h2 className="section-title">Recent Highlights</h2>
+          <HynHighlightsSkeleton />
+        </section>
+        ) : hynHighlights && hynHighlights.length > 0 && (
         <section style={{ marginBottom: "50px" }}>
         <h2 className="section-title">Recent Highlights</h2>
         

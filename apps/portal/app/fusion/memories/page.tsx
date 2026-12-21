@@ -6,6 +6,7 @@ import HeartistLogo from "@/components/HeartistLogo";
 import { fetchSystemSetting, saveSystemSetting } from "@/lib/fusionSync";
 import { supabase } from "@/lib/supabase";
 import { formatCapitalizedName, formatFullName } from "@/utils/formatName";
+import { Sk, CanvasReactionsSkeleton } from "@/components/PortalSkeletons";
 
 function AnimatedDropdown({ value, options, onChange, label }: { value: string, options: string[], onChange: (val: string) => void, label?: string }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -112,6 +113,7 @@ export default function MemoriesInteractivePage() {
   const [slideDirection, setSlideDirection] = useState<"left" | "right">("right");
   
   const [photos, setPhotos] = useState<any[]>([]);
+  const [isExhibitLoading, setIsExhibitLoading] = useState(true);
 
   useEffect(() => {
     // Read URL params to see if we came from a Throwback click
@@ -126,36 +128,40 @@ export default function MemoriesInteractivePage() {
     if (qCat) setSelectedCategory(qCat);
 
     const loadData = async () => {
-      const saved = await fetchSystemSetting("fusionExhibitPhotos");
-      if (saved) setPhotos(saved);
+      try {
+        const saved = await fetchSystemSetting("fusionExhibitPhotos");
+        if (saved) setPhotos(saved);
 
-      if (tbId && saved) {
-        // smooth scroll down to the image grid
-        setTimeout(() => {
-          const photoEl = document.getElementById(`photo-${tbId}`);
-          if (photoEl) {
-            const startPosition = window.pageYOffset;
-            const targetPosition = photoEl.getBoundingClientRect().top + startPosition - 100;
-            const distance = targetPosition - startPosition;
-            const duration = 800; // ms
-            let start: number | null = null;
-            
-            window.requestAnimationFrame(function step(timestamp) {
-              if (!start) start = timestamp;
-              const progress = timestamp - start;
-              // easeInOutCubic easing
-              const easeInOutCubic = progress < duration / 2 
-                ? 4 * Math.pow(progress / duration, 3) 
-                : 1 - Math.pow(-2 * (progress / duration) + 2, 3) / 2;
+        if (tbId && saved) {
+          // smooth scroll down to the image grid
+          setTimeout(() => {
+            const photoEl = document.getElementById(`photo-${tbId}`);
+            if (photoEl) {
+              const startPosition = window.pageYOffset;
+              const targetPosition = photoEl.getBoundingClientRect().top + startPosition - 100;
+              const distance = targetPosition - startPosition;
+              const duration = 800; // ms
+              let start: number | null = null;
               
-              window.scrollTo(0, startPosition + distance * easeInOutCubic);
-              
-              if (progress < duration) {
-                window.requestAnimationFrame(step);
-              }
-            });
-          }
-        }, 800);
+              window.requestAnimationFrame(function step(timestamp) {
+                if (!start) start = timestamp;
+                const progress = timestamp - start;
+                // easeInOutCubic easing
+                const easeInOutCubic = progress < duration / 2 
+                  ? 4 * Math.pow(progress / duration, 3) 
+                  : 1 - Math.pow(-2 * (progress / duration) + 2, 3) / 2;
+                
+                window.scrollTo(0, startPosition + distance * easeInOutCubic);
+                
+                if (progress < duration) {
+                  window.requestAnimationFrame(step);
+                }
+              });
+            }
+          }, 800);
+        }
+      } finally {
+        setIsExhibitLoading(false);
       }
     };
     loadData();
@@ -376,7 +382,15 @@ export default function MemoriesInteractivePage() {
               </h2>
             </div>
             
-            {filteredPhotos.length === 0 ? (
+            {isExhibitLoading ? (
+              <div className="sk-grid-2" aria-busy="true" aria-label="Loading exhibit photos">
+                {[180, 220, 200, 170, 210, 185].map((h, i) => (
+                  <div key={i} className="sk-card" style={{ padding: "8px" }}>
+                    <Sk w="100%" h={h} style={{ borderRadius: "10px" }} />
+                  </div>
+                ))}
+              </div>
+            ) : filteredPhotos.length === 0 ? (
               <div className="card" style={{ padding: "40px 20px", textAlign: "center", border: "1px dashed rgba(255,255,255,0.2)", background: "transparent" }}>
                 <p style={{ color: "var(--text-muted)", fontSize: "1.1rem" }}>Walang picture para sa filter na ito.</p>
               </div>
@@ -782,7 +796,7 @@ export default function MemoriesInteractivePage() {
             
             <div style={{ display: "flex", flexDirection: "column", gap: "6px", maxHeight: "300px", overflowY: "auto", paddingRight: "5px" }}>
               {likersState.isLoading ? (
-                <p style={{ textAlign: "center", color: "var(--text-muted, gray)", fontSize: "0.9rem", margin: "20px 0" }}>Loading...</p>
+                <CanvasReactionsSkeleton count={4} />
               ) : likersState.users.length === 0 ? (
                 <p style={{ textAlign: "center", color: "var(--text-muted, gray)", fontSize: "0.9rem", margin: "20px 0" }}>No reactions yet.</p>
               ) : (

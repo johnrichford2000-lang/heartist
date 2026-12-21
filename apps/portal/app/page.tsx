@@ -22,6 +22,10 @@ import {
   fetchDailyDevotion,
   getInitialDailyDevotion
 } from "@/lib/dailyVerse";
+import {
+  MainAnnouncementsSkeleton,
+  MainHighlightsSkeleton,
+} from "@/components/PortalSkeletons";
 
 export default function Home() {
   const router = useRouter();
@@ -44,6 +48,7 @@ export default function Home() {
   const [annFilterTab, setAnnFilterTab] = useState<"All" | "Camp" | "Pinned" | "Updates">("All");
   const [showAllAnns, setShowAllAnns] = useState(false);
   const [expandedAnnIds, setExpandedAnnIds] = useState<(string | number)[]>([]);
+  const [isHomeLoading, setIsHomeLoading] = useState(true);
 
   const markAnnouncementsRead = () => {
     if (!hasUnread) return;
@@ -159,6 +164,7 @@ export default function Home() {
       }
 
       setHasUnread(isAnnUnread || isRegUnread);
+      setIsHomeLoading(false);
     };
     
     const channelId = `page_announcements_${Math.random().toString(36).substring(2, 9)}`;
@@ -519,8 +525,10 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Bulletin List */}
-            {filteredAnns.length === 0 ? (
+            {/* Bulletin List (shows shimmer skeleton while Supabase announcements load) */}
+            {isHomeLoading ? (
+              <MainAnnouncementsSkeleton />
+            ) : filteredAnns.length === 0 ? (
               <div
                 style={{
                   padding: "28px 16px",
@@ -800,7 +808,10 @@ export default function Home() {
         );
       })()}
 
-      {/* Compact Highlights Section (Option 4: Media Row + 2 Mini Highlights) */}
+      {/* Compact Highlights Section (shows shimmer skeleton while exhibit photos load) */}
+      {isHomeLoading ? (
+        <MainHighlightsSkeleton />
+      ) : (
       <section className="portal-highlights-section" aria-label="Ministry Highlights">
         <div className="portal-action-header">
           <h2 className="portal-action-heading">Highlights</h2>
@@ -889,6 +900,7 @@ export default function Home() {
           </Link>
         </div>
       </section>
+      )}
 
       {/* Interactive Action List for primary ministry modules (Option 2, icons synced with GlobalBottomNav) */}
       <section className="portal-action-section" aria-label="Explore Ministry Modules">

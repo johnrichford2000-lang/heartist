@@ -6,6 +6,7 @@ import HeartistLogo from "@/components/HeartistLogo";
 import { fetchSystemSetting } from "@/lib/fusionSync";
 import { supabase } from "@/lib/supabase";
 import AnimatedDropdown from "@/components/AnimatedDropdown";
+import { Sk } from "@/components/PortalSkeletons";
 
 export default function BlueprintPage() {
   // Bulletin State
@@ -44,58 +45,63 @@ export default function BlueprintPage() {
   const [selectedTeamType, setSelectedTeamType] = useState<string>("ALL");
   const [selectedTeamCamp, setSelectedTeamCamp] = useState<string>("");
   const [selectedRole, setSelectedRole] = useState<string>("ALL");
+  const [isBlueprintLoading, setIsBlueprintLoading] = useState<boolean>(true);
   
   useEffect(() => {
     const loadBlueprintData = async () => {
-      let iterationToLoad = "1";
-      
-      let blueprint = await fetchSystemSetting("fusionBlueprintData");
-      if (!blueprint) {
-        const savedBlueprint = localStorage.getItem("fusionBlueprintData");
-        if (savedBlueprint) blueprint = JSON.parse(savedBlueprint);
-      }
-      if (blueprint) {
-        setIsRegOpen(blueprint.isRegistrationOpen ?? true);
-        iterationToLoad = blueprint.themeIteration || "1";
-      }
+      try {
+        let iterationToLoad = "1";
+        
+        let blueprint = await fetchSystemSetting("fusionBlueprintData");
+        if (!blueprint) {
+          const savedBlueprint = localStorage.getItem("fusionBlueprintData");
+          if (savedBlueprint) blueprint = JSON.parse(savedBlueprint);
+        }
+        if (blueprint) {
+          setIsRegOpen(blueprint.isRegistrationOpen ?? true);
+          iterationToLoad = blueprint.themeIteration || "1";
+        }
 
-      const savedTheme = localStorage.getItem(`fusionTheme_${iterationToLoad}`);
-      if (savedTheme) {
-        const parsedTheme = JSON.parse(savedTheme);
-        setThemeWord(parsedTheme.word || "IGNITE");
-        setThemeSub(parsedTheme.subtext || "our passion and creativity all for God's glory.");
-      }
+        const savedTheme = localStorage.getItem(`fusionTheme_${iterationToLoad}`);
+        if (savedTheme) {
+          const parsedTheme = JSON.parse(savedTheme);
+          setThemeWord(parsedTheme.word || "IGNITE");
+          setThemeSub(parsedTheme.subtext || "our passion and creativity all for God's glory.");
+        }
 
-      let packingListFromDB = await fetchSystemSetting("fusionPackingList");
-      if (!packingListFromDB) {
-        const savedPacking = localStorage.getItem("fusionPackingList");
-        if (savedPacking) packingListFromDB = JSON.parse(savedPacking);
-      }
-      const userChecked = localStorage.getItem("userCheckedPackingList");
-      const checkedIds = userChecked ? JSON.parse(userChecked) : [];
+        let packingListFromDB = await fetchSystemSetting("fusionPackingList");
+        if (!packingListFromDB) {
+          const savedPacking = localStorage.getItem("fusionPackingList");
+          if (savedPacking) packingListFromDB = JSON.parse(savedPacking);
+        }
+        const userChecked = localStorage.getItem("userCheckedPackingList");
+        const checkedIds = userChecked ? JSON.parse(userChecked) : [];
 
-      if (packingListFromDB) {
-        setPackingList(packingListFromDB.map((item: any) => ({
-          ...item,
-          checked: checkedIds.includes(item.id)
-        })));
-      } else {
-        setPackingList(prev => prev.map(item => ({ ...item, checked: checkedIds.includes(item.id) })));
-      }
+        if (packingListFromDB) {
+          setPackingList(packingListFromDB.map((item: any) => ({
+            ...item,
+            checked: checkedIds.includes(item.id)
+          })));
+        } else {
+          setPackingList(prev => prev.map(item => ({ ...item, checked: checkedIds.includes(item.id) })));
+        }
 
-      let itin = await fetchSystemSetting("fusionItinerary");
-      if (!itin) {
-        const savedItin = localStorage.getItem("fusionItinerary");
-        if (savedItin) itin = JSON.parse(savedItin);
-      }
-      if (itin) setItinerary(itin);
+        let itin = await fetchSystemSetting("fusionItinerary");
+        if (!itin) {
+          const savedItin = localStorage.getItem("fusionItinerary");
+          if (savedItin) itin = JSON.parse(savedItin);
+        }
+        if (itin) setItinerary(itin);
 
-      let team = await fetchSystemSetting("fusionTeamMembers");
-      if (!team) {
-        const savedTeam = localStorage.getItem("fusionTeamMembers");
-        if (savedTeam) team = JSON.parse(savedTeam);
+        let team = await fetchSystemSetting("fusionTeamMembers");
+        if (!team) {
+          const savedTeam = localStorage.getItem("fusionTeamMembers");
+          if (savedTeam) team = JSON.parse(savedTeam);
+        }
+        if (team) setTeamMembers(team);
+      } finally {
+        setIsBlueprintLoading(false);
       }
-      if (team) setTeamMembers(team);
     };
 
     loadBlueprintData();
@@ -367,6 +373,18 @@ export default function BlueprintPage() {
       {/* 1. The Bulletin */}
       <section id="bulletin" style={{ marginBottom: "40px", scrollMarginTop: "100px" }}>
         <h2 className="section-title">The Bulletin</h2>
+        {isBlueprintLoading ? (
+          <div className="sk-stack" style={{ gap: "15px" }} aria-busy="true" aria-label="Loading camp bulletin">
+            {[0, 1].map((i) => (
+              <div key={i} className="sk-card" style={{ padding: "18px" }}>
+                <Sk w="55%" h={18} style={{ marginBottom: "10px" }} />
+                <Sk w="92%" h={13} style={{ marginBottom: "6px" }} />
+                <Sk w="66%" h={13} />
+              </div>
+            ))}
+          </div>
+        ) : (
+        <>
         <div className="card" style={{ borderLeft: isRegOpen ? "4px solid var(--neon-yellow)" : "4px solid #FF4444", marginBottom: "15px" }}>
           <h3 className="glow-text-white" style={{ marginBottom: "5px", fontSize: "1.2rem", fontFamily: "var(--font-outfit)", color: isRegOpen ? "var(--neon-white)" : "#FF4444" }}>
             {isRegOpen ? "Camp Registration is OPEN!" : "Camp Registration is CLOSED"}
@@ -381,6 +399,8 @@ export default function BlueprintPage() {
           <h3 className="glow-text-white" style={{ marginBottom: "5px", fontSize: "1.2rem", fontFamily: "var(--font-outfit)" }}>Theme Revealed: {themeWord}</h3>
           <p style={{ color: "var(--text-muted)", fontSize: "0.95rem" }}>{themeSub}</p>
         </div>
+        </>
+        )}
       </section>
 
       {/* 2. Interactive Packing List */}
@@ -391,7 +411,15 @@ export default function BlueprintPage() {
             I-click ang broken heart kapag nailagay mo na sa bag!
           </p>
           <div style={{ display: "flex", flexDirection: "column", gap: "15px" }}>
-            {packingList.map(item => (
+            {isBlueprintLoading ? (
+              [0, 1, 2, 3, 4].map((i) => (
+                <div key={i} className="sk-row" style={{ gap: "14px", padding: "8px 4px" }} aria-busy="true">
+                  <Sk w={24} h={24} className="sk-circle" />
+                  <Sk w={`${68 + (i % 3) * 10}%`} h={15} />
+                </div>
+              ))
+            ) : (
+            packingList.map(item => (
               <div 
                 key={item.id} 
                 onClick={() => toggleCheck(item.id)}
@@ -429,7 +457,8 @@ export default function BlueprintPage() {
                   {item.item}
                 </span>
               </div>
-            ))}
+            ))
+            )}
           </div>
         </div>
       </section>
@@ -438,6 +467,16 @@ export default function BlueprintPage() {
       <section id="itinerary" style={{ marginBottom: "40px", scrollMarginTop: "100px" }}>
         <h2 className="section-title">Camp Itinerary</h2>
         <div style={{ borderLeft: "2px solid rgba(255,255,255,0.1)", paddingLeft: "20px", display: "flex", flexDirection: "column", gap: "25px" }}>
+          {isBlueprintLoading ? (
+            [0, 1, 2].map((i) => (
+              <div key={i} className="sk-stack" style={{ gap: "8px" }} aria-busy="true">
+                <Sk w={84} h={16} />
+                <Sk w="92%" h={13} />
+                <Sk w="65%" h={13} />
+              </div>
+            ))
+          ) : (
+          <>
           {itinerary.map((day) => (
             <div key={day.id}>
               <span style={{ color: "var(--neon-yellow)", fontWeight: "bold", fontSize: "1.1rem", fontFamily: "var(--font-outfit)" }}>{day.label}</span>
@@ -446,6 +485,8 @@ export default function BlueprintPage() {
           ))}
           {itinerary.length === 0 && (
             <p style={{ color: "var(--text-muted)", fontStyle: "italic" }}>Itinerary is still being prepared.</p>
+          )}
+          </>
           )}
         </div>
       </section>
@@ -487,7 +528,17 @@ export default function BlueprintPage() {
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "30px" }}>
-          {filteredTeam.length > 0 ? (
+          {isBlueprintLoading ? (
+            <div className="sk-grid-2-responsive" aria-busy="true" aria-label="Loading team members">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="sk-card" style={{ padding: "20px 14px", display: "flex", flexDirection: "column", alignItems: "center", gap: "10px" }}>
+                  <Sk w={80} h={80} className="sk-circle" />
+                  <Sk w="62%" h={15} />
+                  <Sk w="44%" h={12} className="sk-pill" />
+                </div>
+              ))}
+            </div>
+          ) : filteredTeam.length > 0 ? (
             deptsToRender.map(dept => {
               const deptMembers = filteredTeam.filter(m => m.department === dept);
               if (deptMembers.length === 0) return null;

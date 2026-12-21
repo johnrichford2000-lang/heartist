@@ -6,8 +6,12 @@ import dynamic from "next/dynamic";
 import HeartistLogo from "@/components/HeartistLogo";
 import Countdown from "@/components/Countdown";
 import CustomDropdown from "@/components/CustomDropdown";
+import { Sk } from "@/components/PortalSkeletons";
 
-const LocationMap = dynamic(() => import('@/components/LocationMap'), { ssr: false, loading: () => <div style={{height: "200px", display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.5)", borderRadius: "12px", border: "2px solid rgba(255,255,255,0.1)"}}>Loading Map...</div> });
+const LocationMap = dynamic(() => import('@/components/LocationMap'), {
+  ssr: false,
+  loading: () => <Sk w="100%" h={200} style={{ borderRadius: "12px" }} />,
+});
 
 export default function FusionCampPage() {
   const [ignitionDate, setIgnitionDate] = useState("2027-06-15T00:00:00");
@@ -25,6 +29,8 @@ export default function FusionCampPage() {
   const [compassThemeWord, setCompassThemeWord] = useState("IGNITE");
   const [campIterations, setCampIterations] = useState<number[]>([1, 2, 3, 4, 5]);
   const [latestPost, setLatestPost] = useState<any>(null);
+  const [isFusionLoading, setIsFusionLoading] = useState(true);
+  const [isThemeLoading, setIsThemeLoading] = useState(true);
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
@@ -57,31 +63,35 @@ export default function FusionCampPage() {
 
   useEffect(() => {
     const loadCoreData = async () => {
-      const { fetchSystemSetting } = await import("@/lib/fusionSync");
-      
-      const savedIters = await fetchSystemSetting("eventIterations");
-      if (savedIters) {
-        const maxFusion = savedIters.fusion || 5;
-        setCampIterations(Array.from({ length: maxFusion }, (_, i) => i + 1));
-      }
-      const savedCountdown = await fetchSystemSetting("fusionCountdownData");
-      if (savedCountdown) {
-        setIgnitionDate(savedCountdown.targetDate || "2027-06-15T00:00:00");
-        setCountdownLabel(savedCountdown.labelDate || "June 15-18, 2027");
-      }
-      
       try {
-        const { fetchCommunityPosts } = await import("@/lib/communitySync");
-        const posts = await fetchCommunityPosts();
-        const activePosts = posts.filter(p => p.status !== 'trashed');
-        if (activePosts.length > 0) {
-          setLatestPost(activePosts[0]);
+        const { fetchSystemSetting } = await import("@/lib/fusionSync");
+        
+        const savedIters = await fetchSystemSetting("eventIterations");
+        if (savedIters) {
+          const maxFusion = savedIters.fusion || 5;
+          setCampIterations(Array.from({ length: maxFusion }, (_, i) => i + 1));
         }
-      } catch (e) {
-        console.error("Failed to load community posts:", e);
+        const savedCountdown = await fetchSystemSetting("fusionCountdownData");
+        if (savedCountdown) {
+          setIgnitionDate(savedCountdown.targetDate || "2027-06-15T00:00:00");
+          setCountdownLabel(savedCountdown.labelDate || "June 15-18, 2027");
+        }
+        
+        try {
+          const { fetchCommunityPosts } = await import("@/lib/communitySync");
+          const posts = await fetchCommunityPosts();
+          const activePosts = posts.filter(p => p.status !== 'trashed');
+          if (activePosts.length > 0) {
+            setLatestPost(activePosts[0]);
+          }
+        } catch (e) {
+          console.error("Failed to load community posts:", e);
+        }
+        
+        await loadCampData(selectedCamp);
+      } finally {
+        setIsFusionLoading(false);
       }
-      
-      await loadCampData(selectedCamp);
     };
 
     loadCoreData();
@@ -89,27 +99,31 @@ export default function FusionCampPage() {
 
   useEffect(() => {
     const loadThemeData = async () => {
-      const { fetchSystemSetting } = await import("@/lib/fusionSync");
-      const savedTheme = await fetchSystemSetting(`fusionTheme_${themeIteration}`);
-      if (savedTheme) {
-        setThemeWord(savedTheme.word || "IGNITE");
-        setThemeSub(savedTheme.subtext || "our passion and creativity all for God's glory.");
-      } else {
-        setThemeWord("IGNITE");
-        setThemeSub("our passion and creativity all for God's glory.");
-      }
+      try {
+        const { fetchSystemSetting } = await import("@/lib/fusionSync");
+        const savedTheme = await fetchSystemSetting(`fusionTheme_${themeIteration}`);
+        if (savedTheme) {
+          setThemeWord(savedTheme.word || "IGNITE");
+          setThemeSub(savedTheme.subtext || "our passion and creativity all for God's glory.");
+        } else {
+          setThemeWord("IGNITE");
+          setThemeSub("our passion and creativity all for God's glory.");
+        }
 
-      const savedBlueprint = localStorage.getItem("fusionBlueprintData");
-      if (savedBlueprint) {
-        const parsed = JSON.parse(savedBlueprint);
-        setIsRegOpen(parsed.isRegistrationOpen ?? true);
-      } else {
-        setIsRegOpen(true);
-      }
-      
-      const photos = await fetchSystemSetting("fusionExhibitPhotos");
-      if (photos) {
-        setThrowbackPhotos(photos.filter((p: any) => p.isThrowback).slice(0, 3));
+        const savedBlueprint = localStorage.getItem("fusionBlueprintData");
+        if (savedBlueprint) {
+          const parsed = JSON.parse(savedBlueprint);
+          setIsRegOpen(parsed.isRegistrationOpen ?? true);
+        } else {
+          setIsRegOpen(true);
+        }
+        
+        const photos = await fetchSystemSetting("fusionExhibitPhotos");
+        if (photos) {
+          setThrowbackPhotos(photos.filter((p: any) => p.isThrowback).slice(0, 3));
+        }
+      } finally {
+        setIsThemeLoading(false);
       }
     };
 
@@ -222,12 +236,21 @@ export default function FusionCampPage() {
               
               <div className="theme-reveal-card" style={{ padding: "clamp(20px, 5vw, 30px)" }}>
                 <span className="theme-tag">THEME</span>
-                <h3 className="theme-word glow-text-yellow" style={{ fontSize: "clamp(2rem, 8vw, 3.5rem)" }}>
-                  {themeWord}
-                </h3>
-                <p className="theme-sub" style={{ fontSize: "clamp(0.9rem, 3vw, 1.05rem)" }}>
-                  {themeSub}
-                </p>
+                {isThemeLoading ? (
+                  <div className="sk-stack" style={{ alignItems: "center", gap: "10px", marginTop: "8px" }} aria-busy="true">
+                    <Sk w={180} h={42} />
+                    <Sk w="78%" h={14} />
+                  </div>
+                ) : (
+                  <>
+                    <h3 className="theme-word glow-text-yellow" style={{ fontSize: "clamp(2rem, 8vw, 3.5rem)" }}>
+                      {themeWord}
+                    </h3>
+                    <p className="theme-sub" style={{ fontSize: "clamp(0.9rem, 3vw, 1.05rem)" }}>
+                      {themeSub}
+                    </p>
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -266,6 +289,14 @@ export default function FusionCampPage() {
               </span>
             </div>
 
+            {isFusionLoading ? (
+              <div className="sk-stack" style={{ gap: "12px" }} aria-busy="true" aria-label="Loading camp compass">
+                <Sk w="65%" h={15} />
+                <Sk w="48%" h={15} />
+                <Sk w="56%" h={15} />
+                <Sk w="100%" h={200} style={{ borderRadius: "12px", marginTop: "6px" }} />
+              </div>
+            ) : (
             <div>
               <div style={{ display: "flex", flexDirection: "column", gap: "12px", marginBottom: "20px" }}>
                 <div style={{ display: "flex", alignItems: "flex-start", margin: 0, fontSize: "0.95rem", color: "var(--neon-white)", fontFamily: "var(--font-outfit)" }}>
@@ -305,6 +336,7 @@ export default function FusionCampPage() {
                 </div>
               )}
             </div>
+            )}
           </div>
         </section>
 
@@ -350,7 +382,13 @@ export default function FusionCampPage() {
                 <span className="feed-label glow-text-white" style={{color: "var(--neon-white)"}}>Throwback Memories</span>
               </div>
               <div className="sneak-peek-gallery" style={{ height: "clamp(90px, 20vw, 120px)" }}>
-                {throwbackPhotos.length > 0 ? (
+                {isThemeLoading ? (
+                  <>
+                    <Sk w="100%" h="100%" style={{ borderRadius: "10px" }} />
+                    <Sk w="100%" h="100%" style={{ borderRadius: "10px" }} />
+                    <Sk w="100%" h="100%" style={{ borderRadius: "10px" }} />
+                  </>
+                ) : throwbackPhotos.length > 0 ? (
                   throwbackPhotos.map((photo, index) => (
                     <Link 
                       key={photo.id} 

@@ -10,6 +10,7 @@ import HeartistLogo from "@/components/HeartistLogo";
 import { supabase } from "@/lib/supabase";
 import { fetchPrayers, submitPrayerToSupabase, togglePrayerLike, togglePrayerHeart, markPrayerAsAnswered, PrayerData } from "@/lib/prayerSync";
 import BadgeIcon from "@/components/BadgeIcon";
+import { PrayerListSkeleton, CanvasReactionsSkeleton } from "@/components/PortalSkeletons";
 
 export default function PrayerRoomPage() {
   const CATEGORIES = [
@@ -48,6 +49,20 @@ export default function PrayerRoomPage() {
   const [reactionsModalUsers, setReactionsModalUsers] = useState<{ id: string, type: 'pray' | 'heart', users: string[] } | null>(null);
   const [userProfiles, setUserProfiles] = useState<Record<string, string>>({});
   const [allProfiles, setAllProfiles] = useState<any[]>([]);
+  const [isPrayerLoading, setIsPrayerLoading] = useState(true);
+  const [isPrayingModalLoading, setIsPrayingModalLoading] = useState(false);
+
+  const openReactionsModal = async (id: string, type: 'pray' | 'heart', users: string[]) => {
+    setReactionsModalUsers({ id, type, users });
+    if (users.length > 0 && allProfiles.length === 0) {
+      setIsPrayingModalLoading(true);
+      try {
+        await loadPrayers();
+      } finally {
+        setIsPrayingModalLoading(false);
+      }
+    }
+  };
 
   useEffect(() => {
     if (activeUser && allProfiles.length > 0) {
@@ -77,7 +92,8 @@ export default function PrayerRoomPage() {
 
 
   const loadPrayers = async () => {
-    const data = await fetchPrayers();
+    try {
+      const data = await fetchPrayers();
     
     // Also fetch Prayer Requests from Community Posts (Canvas) directly from Supabase
     const { data: commPostsData } = await supabase
@@ -169,6 +185,9 @@ export default function PrayerRoomPage() {
     });
     
     setPrayers(uniquePrayers);
+    } finally {
+      setIsPrayerLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -682,7 +701,9 @@ return (
 
       {/* Prayer Feed */}
       <section style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-        {displayedPrayers.length === 0 ? (
+        {isPrayerLoading ? (
+          <PrayerListSkeleton count={3} />
+        ) : displayedPrayers.length === 0 ? (
           <p style={{ textAlign: "center", color: "var(--text-muted)", fontStyle: "italic", marginTop: "20px" }}>
             {activeTab === "active" ? "No active prayers yet. Be the first to share." : "No answered prayers yet. Share a testimony!"}
           </p>
@@ -903,7 +924,7 @@ return (
                           </svg>
                         </button>
                         <button 
-                          onClick={() => setReactionsModalUsers({ id: prayer.id, type: 'pray', users: prayer.likes || [] })}
+                          onClick={() => openReactionsModal(prayer.id, 'pray', prayer.likes || [])}
                           style={{ background: "transparent", border: "none", cursor: "pointer", padding: 0, margin: 0, color: "inherit", fontSize: "0.95rem", fontFamily: "inherit" }}
                         >
                           {prayer.likes?.length || 0} {prayer.likes?.length === 1 ? "Praying" : "Praying"}
@@ -934,7 +955,7 @@ return (
                           </svg>
                         </button>
                         <button 
-                          onClick={() => setReactionsModalUsers({ id: prayer.id, type: 'heart', users: prayer.hearts || [] })}
+                          onClick={() => openReactionsModal(prayer.id, 'heart', prayer.hearts || [])}
                           style={{ background: "transparent", border: "none", cursor: "pointer", padding: 0, margin: 0, color: "inherit", fontSize: "0.95rem", fontFamily: "inherit" }}
                         >
                           {prayer.hearts?.length || 0}
@@ -1054,7 +1075,9 @@ return (
             </div>
             
             <div style={{ maxHeight: "300px", overflowY: "auto", display: "flex", flexDirection: "column", gap: "10px", paddingRight: "5px" }}>
-              {reactionsModalUsers.users.length === 0 ? (
+              {isPrayingModalLoading ? (
+                <CanvasReactionsSkeleton count={4} />
+              ) : reactionsModalUsers.users.length === 0 ? (
                 <p style={{ color: "var(--text-muted)", textAlign: "center", fontSize: "0.9rem", margin: "20px 0" }}>No reactions yet.</p>
               ) : (
                 reactionsModalUsers.users.map((user, idx) => {

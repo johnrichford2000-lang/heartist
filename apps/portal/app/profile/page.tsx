@@ -12,6 +12,7 @@ import { formatCapitalizedName, formatFullName } from "@/utils/formatName";
 import { validatePasswordStrength } from "@/utils/passwordValidation";
 import BadgeIcon, { BadgePill, getBadgeDefinition, normalizeBadgeId } from "@/components/BadgeIcon";
 import OtpCodeInput from "@/components/OtpCodeInput";
+import { Sk } from "@/components/PortalSkeletons";
 
 /**
  * Standard high-contrast eye / eye-off toggle icon matching the Member Portal login screen.
@@ -1048,7 +1049,25 @@ export default function ProfilePage() {
     }
   };
 
-  if (!activeUser) return <div style={{ color: "white", padding: "50px", textAlign: "center" }}>Loading...</div>;
+  if (!activeUser) {
+    return (
+      <main className="main-container" style={{ maxWidth: "600px", gap: "18px", paddingTop: "32px" }} aria-busy="true" aria-label="Loading profile">
+        <div className="sk-card" style={{ padding: "26px", display: "flex", flexDirection: "column", alignItems: "center", gap: "12px" }}>
+          <Sk w={96} h={96} className="sk-circle" />
+          <Sk w={180} h={22} />
+          <Sk w={120} h={22} className="sk-pill" />
+        </div>
+        <div className="sk-card" style={{ padding: "22px" }}>
+          <div className="sk-stack" style={{ gap: "12px" }}>
+            <Sk w="100%" h={44} style={{ borderRadius: "10px" }} />
+            <Sk w="100%" h={44} style={{ borderRadius: "10px" }} />
+            <Sk w="100%" h={44} style={{ borderRadius: "10px" }} />
+            <Sk w="100%" h={46} style={{ borderRadius: "10px" }} />
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   // Available Camper Badge options:
   // When an admin assigns a custom role, lock to that role. When removed/default, user can freely pick between the 3 base roles.
