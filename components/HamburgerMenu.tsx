@@ -9,6 +9,20 @@ import { supabase } from "@/lib/supabase";
 import { formatCapitalizedName, formatFullName } from "@/utils/formatName";
 import BadgeIcon, { BadgePill, getBadgeDefinition } from "@/components/BadgeIcon";
 
+const DEFAULT_AVATAR = "https://zdnmideipijqfehgzmos.supabase.co/storage/v1/object/public/avatars/default_avatar.jpg";
+
+function isValidAvatarSrc(src: unknown): src is string {
+  if (typeof src !== "string") return false;
+  const trimmed = src.trim();
+  if (trimmed.length < 6) return false;
+  return (
+    trimmed.startsWith("https://") ||
+    trimmed.startsWith("http://") ||
+    trimmed.startsWith("data:image/") ||
+    trimmed.startsWith("/")
+  );
+}
+
 export default function HamburgerMenu() {
   const pathname = usePathname();
   const pathnameRef = useRef(pathname);
@@ -16,11 +30,16 @@ export default function HamburgerMenu() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [activeUser, setActiveUser] = useState<any>(null);
+  const [avatarLoadStage, setAvatarLoadStage] = useState<"primary" | "default" | "fallback">("primary");
   const [hasUnreadMessages, setHasUnreadMessages] = useState(false);
   const [adminReportsCount, setAdminReportsCount] = useState(0);
   const [adminAppealsCount, setAdminAppealsCount] = useState(0);
   const [hasUnreadAnnouncement, setHasUnreadAnnouncement] = useState(false);
   const [latestAnnId, setLatestAnnId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setAvatarLoadStage("primary");
+  }, [activeUser?.avatar]);
 
   useEffect(() => {
     pathnameRef.current = pathname;
@@ -135,13 +154,26 @@ export default function HamburgerMenu() {
                  if (parsed.firstName) parsed.firstName = formatCapitalizedName(parsed.firstName);
                  if (parsed.middleName) parsed.middleName = formatCapitalizedName(parsed.middleName);
                  if (parsed.lastName) parsed.lastName = formatCapitalizedName(parsed.lastName);
-                 // If regular user, check if their badge/team has changed in profiles table
-                 if (!adminLog && parsed.id) {
-                   const { data: prof } = await supabase.from("profiles").select("badge, team").eq("id", parsed.id).maybeSingle();
-                   if (prof && (prof.badge !== parsed.badge || (prof.team && prof.team !== parsed.team))) {
-                     parsed.badge = prof.badge || parsed.badge;
-                     if (prof.team) parsed.team = prof.team;
-                     localStorage.setItem("activeUser", JSON.stringify(parsed));
+                 // Sync latest avatar_url, badge, and team from Supabase profiles table
+                 if (parsed.id) {
+                   const { data: prof } = await supabase.from("profiles").select("badge, team, avatar_url").eq("id", parsed.id).maybeSingle();
+                   if (prof) {
+                     let changed = false;
+                     if (!adminLog && prof.badge && prof.badge !== parsed.badge) {
+                       parsed.badge = prof.badge;
+                       changed = true;
+                     }
+                     if (!adminLog && prof.team && prof.team !== parsed.team) {
+                       parsed.team = prof.team;
+                       changed = true;
+                     }
+                     if (prof.avatar_url && prof.avatar_url !== parsed.avatar) {
+                       parsed.avatar = prof.avatar_url;
+                       changed = true;
+                     }
+                     if (changed) {
+                       localStorage.setItem("activeUser", JSON.stringify(parsed));
+                     }
                    }
                  }
                  setActiveUser(parsed);
@@ -306,14 +338,39 @@ export default function HamburgerMenu() {
                       border: `2px solid ${teamColor !== 'transparent' ? teamColor : 'rgba(255,255,255,0.2)'}`,
                       overflow: "hidden"
                     }}>
-                      {(activeUser.avatar && activeUser.avatar.length > 10) ? (
-                        <img src={activeUser.avatar} alt="Avatar" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                      ) : (
-                        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.6)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                          <circle cx="12" cy="7" r="4" />
-                        </svg>
-                      )}
+                      {(() => {
+                        const primarySrc = isValidAvatarSrc(activeUser.avatar) ? activeUser.avatar.trim() : "";
+                        const imgSrc =
+                          avatarLoadStage === "primary" && primarySrc
+                            ? primarySrc
+                            : avatarLoadStage !== "fallback"
+                              ? DEFAULT_AVATAR
+                              : "";
+
+                        if (imgSrc) {
+                          return (
+                            <img
+                              src={imgSrc}
+                              alt=""
+                              onError={() => {
+                                if (avatarLoadStage === "primary" && primarySrc && primarySrc !== DEFAULT_AVATAR) {
+                                  setAvatarLoadStage("default");
+                                } else {
+                                  setAvatarLoadStage("fallback");
+                                }
+                              }}
+                              style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                            />
+                          );
+                        }
+
+                        return (
+                          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                            <circle cx="12" cy="7" r="4" />
+                          </svg>
+                        );
+                      })()}
                     </div>
                     {/* Badge Icon Corner Pin */}
                     <div 

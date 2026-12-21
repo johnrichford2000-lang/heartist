@@ -1,4 +1,6 @@
-import React from 'react';
+"use client";
+
+import React, { useState, useEffect } from 'react';
 
 export default function UserAvatar({ 
   src, 
@@ -9,6 +11,12 @@ export default function UserAvatar({
   teamColor = "transparent",
   style = {}
 }: any) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [src]);
+
   let initials = "AN";
   if (!isPrivate && name) {
     const parts = name.trim().split(" ").filter(Boolean);
@@ -17,6 +25,7 @@ export default function UserAvatar({
 
   const hasTeam = teamColor && teamColor !== 'none' && teamColor !== 'transparent';
   const borderStyle = hasTeam ? `2px solid ${teamColor}` : "none";
+  const hasValidSrc = !imgFailed && typeof src === 'string' && src.trim().length > 10 && (src.startsWith('http') || src.startsWith('data:image/') || src.startsWith('/'));
 
   return (
     <div style={{
@@ -33,8 +42,13 @@ export default function UserAvatar({
       background: "#000",
       ...style
     }}>
-      {src && typeof src === 'string' && src.length > 10 && src.startsWith('http') ? (
-        <img src={src} alt={name || "Avatar"} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+      {hasValidSrc ? (
+        <img
+          src={src}
+          alt={name || ""}
+          onError={() => setImgFailed(true)}
+          style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+        />
       ) : (
         <span style={{ 
           color: "var(--neon-yellow)", 

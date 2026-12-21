@@ -984,10 +984,10 @@ export default function ProfilePage() {
           await supabase.from("profiles").delete().eq("id", userId);
         } catch (e) {}
 
-        if (selectedAvatar && selectedAvatar.includes("avatars")) {
+        if (selectedAvatar && selectedAvatar.includes("avatars") && !selectedAvatar.includes("default_avatar")) {
           try {
             const fileName = selectedAvatar.split("/").pop();
-            if (fileName) {
+            if (fileName && fileName !== "default_avatar.jpg") {
               await supabase.storage.from("avatars").remove([fileName]);
             }
           } catch (e) {}
@@ -1094,11 +1094,24 @@ export default function ProfilePage() {
         {/* Main Avatar & Info */}
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: "30px", borderBottom: "1px solid rgba(255,255,255,0.1)", paddingBottom: "20px" }}>
            <div style={{ width: "100px", height: "100px", borderRadius: "50%", overflow: "hidden", border: `3px solid ${activeUser.team && activeUser.team !== 'none' ? activeUser.team : 'rgba(255,255,255,0.2)'}`, marginBottom: "15px", display: "flex", justifyContent: "center", alignItems: "center", fontSize: "3rem", background: "rgba(255,255,255,0.1)" }}>
-             {activeUser.avatar && activeUser.avatar.length > 10 ? (
-               <img src={activeUser.avatar} alt="Profile" style={{width:"100%", height:"100%", objectFit:"cover"}} />
-             ) : (
-               <img src="https://zdnmideipijqfehgzmos.supabase.co/storage/v1/object/public/avatars/default_avatar.jpg" alt="Profile" style={{width:"100%", height:"100%", objectFit:"cover"}} />
-             )}
+             <img
+               src={
+                 activeUser.avatar &&
+                 typeof activeUser.avatar === "string" &&
+                 activeUser.avatar.length > 10 &&
+                 (activeUser.avatar.startsWith("http") || activeUser.avatar.startsWith("data:image/") || activeUser.avatar.startsWith("/"))
+                   ? activeUser.avatar
+                   : "https://zdnmideipijqfehgzmos.supabase.co/storage/v1/object/public/avatars/default_avatar.jpg"
+               }
+               alt="Profile"
+               onError={(e) => {
+                 const fallback = "https://zdnmideipijqfehgzmos.supabase.co/storage/v1/object/public/avatars/default_avatar.jpg";
+                 if (e.currentTarget.src !== fallback) {
+                   e.currentTarget.src = fallback;
+                 }
+               }}
+               style={{width:"100%", height:"100%", objectFit:"cover", display:"block"}}
+             />
            </div>
            <h2 style={{ margin: 0, color: "white", fontFamily: "var(--font-outfit)", textAlign: "center" }}>
              {formatCapitalizedName(activeUser.firstName)}{activeUser.middleName ? ` ${formatCapitalizedName(activeUser.middleName)}` : ""} {formatCapitalizedName(activeUser.lastName)}
