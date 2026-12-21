@@ -2051,5 +2051,328 @@ html[data-theme="light"] .fusion-nav-green[data-active="true"] .fusion-nav-icon 
   filter: none;
 }
 
+/* =========================================================
+   MEMBER PORTAL HOME: INTERACTIVE ACTION LIST (OPTION 2)
+   Responsive auto-fit across Mobile (CP), Tablet, and Desktop
+   ========================================================= */
+
+.portal-action-section {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+}
+
+.portal-action-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px 2px;
+}
+
+.portal-action-heading {
+  margin: 0;
+  font-family: var(--font-outfit), sans-serif;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.portal-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(10px, 2vw, 16px);
+  width: 100%;
+  padding: clamp(12px, 2.2vw, 16px) clamp(12px, 2.4vw, 18px);
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  text-decoration: none;
+  color: inherit;
+  box-sizing: border-box;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.portal-action-row:hover {
+  transform: translateY(-2px);
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 234, 0, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(255, 234, 0, 0.12);
+}
+
+.portal-action-row:active {
+  transform: scale(0.988);
+}
+
+.portal-action-row[data-featured="true"] {
+  background: linear-gradient(135deg, rgba(255, 234, 0, 0.08) 0%, rgba(255, 255, 255, 0.03) 70%);
+  border-color: rgba(255, 234, 0, 0.32);
+}
+
+.portal-action-row[data-featured="true"]:hover {
+  border-color: var(--neon-yellow);
+  box-shadow: 0 8px 26px rgba(255, 234, 0, 0.14);
+}
+
+.portal-action-left {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 2vw, 15px);
+  min-width: 0;
+  flex: 1;
+}
+
+.portal-action-icon {
+  width: clamp(38px, 6vw, 46px);
+  height: clamp(38px, 6vw, 46px);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.portal-action-row:hover .portal-action-icon {
+  transform: scale(1.06);
+}
+
+/* Per-module icon badge tints calibrated for Dark Mode */
+.portal-action-icon[data-accent="blue"] {
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  color: #7dd3fc;
+}
+
+.portal-action-icon[data-accent="green"] {
+  background: rgba(74, 222, 128, 0.14);
+  border: 1px solid rgba(74, 222, 128, 0.28);
+  color: #4ade80;
+}
+
+.portal-action-icon[data-accent="flame"] {
+  background: rgba(251, 146, 60, 0.14);
+  border: 1px solid rgba(251, 146, 60, 0.3);
+  color: #fb923c;
+}
+
+.portal-action-icon[data-accent="pink"] {
+  background: rgba(244, 114, 182, 0.14);
+  border: 1px solid rgba(244, 114, 182, 0.28);
+  color: #f472b6;
+}
+
+.portal-action-icon[data-accent="yellow"] {
+  background: rgba(255, 234, 0, 0.16);
+  border: 1px solid rgba(255, 234, 0, 0.38);
+  color: var(--neon-yellow);
+}
+
+.portal-action-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.portal-action-title {
+  margin: 0;
+  font-family: var(--font-outfit), sans-serif;
+  font-size: clamp(0.95rem, 2.2vw, 1.08rem);
+  font-weight: 800;
+  letter-spacing: 0.015em;
+  color: var(--neon-white);
+  line-height: 1.25;
+}
+
+.portal-action-row[data-featured="true"] .portal-action-title {
+  color: var(--sunflower-yellow);
+}
+
+.portal-action-desc {
+  margin: 0;
+  font-family: var(--font-outfit), sans-serif;
+  font-size: clamp(0.76rem, 1.8vw, 0.86rem);
+  color: var(--text-muted);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Standard interactive CTA pill on right side of module row */
+.portal-action-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: clamp(6px, 1.4vw, 8px) clamp(10px, 2vw, 14px);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  color: var(--neon-white);
+  font-family: var(--font-outfit), sans-serif;
+  font-size: clamp(0.72rem, 1.6vw, 0.8rem);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.portal-action-row:hover .portal-action-pill {
+  background: rgba(255, 234, 0, 0.16);
+  border-color: rgba(255, 234, 0, 0.55);
+  color: var(--neon-yellow);
+}
+
+/* Featured Serve pill for Get Involved (no arrow icon per user preference) */
+.portal-action-serve-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: clamp(7px, 1.5vw, 9px) clamp(14px, 2.4vw, 18px);
+  border-radius: 999px;
+  background: var(--neon-yellow);
+  border: 1px solid var(--neon-yellow);
+  color: #111111;
+  font-family: var(--font-outfit), sans-serif;
+  font-size: clamp(0.74rem, 1.6vw, 0.82rem);
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  box-shadow: 0 2px 12px rgba(255, 234, 0, 0.25);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.portal-action-row:hover .portal-action-serve-pill {
+  box-shadow: 0 4px 16px rgba(255, 234, 0, 0.42);
+  filter: brightness(1.04);
+}
+
+/* Light Mode calibration: crisp cards, high-contrast ink, pure Heartist Yellow */
+html[data-theme="light"] .portal-action-heading {
+  color: #52525b;
+}
+
+html[data-theme="light"] .portal-action-row {
+  background: #ffffff;
+  border-color: rgba(24, 24, 27, 0.1);
+  box-shadow: 0 2px 8px rgba(24, 24, 27, 0.04);
+}
+
+html[data-theme="light"] .portal-action-row:hover {
+  background: #ffffff;
+  border-color: #cca800;
+  box-shadow: 0 8px 22px rgba(201, 166, 0, 0.14);
+}
+
+html[data-theme="light"] .portal-action-row[data-featured="true"] {
+  background: linear-gradient(135deg, rgba(255, 218, 3, 0.16) 0%, #ffffff 72%);
+  border-color: rgba(201, 166, 0, 0.42);
+}
+
+html[data-theme="light"] .portal-action-row[data-featured="true"]:hover {
+  border-color: #b59400;
+}
+
+html[data-theme="light"] .portal-action-title {
+  color: #18181b;
+}
+
+html[data-theme="light"] .portal-action-row[data-featured="true"] .portal-action-title {
+  color: #8a7000;
+}
+
+html[data-theme="light"] .portal-action-desc {
+  color: #52525b;
+}
+
+html[data-theme="light"] .portal-action-icon[data-accent="blue"] {
+  background: rgba(14, 165, 233, 0.1);
+  border-color: rgba(14, 165, 233, 0.24);
+  color: #0284c7;
+}
+
+html[data-theme="light"] .portal-action-icon[data-accent="green"] {
+  background: rgba(22, 163, 74, 0.1);
+  border-color: rgba(22, 163, 74, 0.24);
+  color: #15803d;
+}
+
+html[data-theme="light"] .portal-action-icon[data-accent="flame"] {
+  background: rgba(234, 88, 12, 0.1);
+  border-color: rgba(234, 88, 12, 0.24);
+  color: #ea580c;
+}
+
+html[data-theme="light"] .portal-action-icon[data-accent="pink"] {
+  background: rgba(225, 29, 72, 0.09);
+  border-color: rgba(225, 29, 72, 0.22);
+  color: #be123c;
+}
+
+html[data-theme="light"] .portal-action-icon[data-accent="yellow"] {
+  background: rgba(255, 218, 3, 0.24);
+  border-color: rgba(201, 166, 0, 0.42);
+  color: #8a7000;
+}
+
+html[data-theme="light"] .portal-action-pill {
+  background: #f4f4f5;
+  border-color: rgba(24, 24, 27, 0.12);
+  color: #18181b;
+}
+
+html[data-theme="light"] .portal-action-row:hover .portal-action-pill {
+  background: #ffda03;
+  border-color: #cca800;
+  color: #111111;
+}
+
+html[data-theme="light"] .portal-action-serve-pill {
+  background: #ffda03;
+  border-color: #cca800;
+  color: #111111;
+  box-shadow: 0 2px 10px rgba(201, 166, 0, 0.25);
+}
+
+/* Narrow mobile fine-tuning so text and action pills stay balanced without clipping */
+@media (max-width: 400px) {
+  .portal-action-row {
+    padding: 11px 11px;
+    gap: 8px;
+  }
+  .portal-action-left {
+    gap: 10px;
+  }
+  .portal-action-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+  .portal-action-pill {
+    padding: 6px 9px;
+    font-size: 0.7rem;
+  }
+  .portal-action-serve-pill {
+    padding: 6px 12px;
+    font-size: 0.72rem;
+  }
+}
+
+
 
 
