@@ -3,7 +3,8 @@
  * Purpose: Next.js 16 configuration for the isolated Admin Portal (@heartist/admin).
  *          Configures monorepo workspace transpilation, Turbopack root resolution,
  *          and strict Admin Portal HTTP security headers (including X-Robots-Tag: noindex).
- * Parent / Consumers: Loaded by Next.js CLI during `dev:admin` and `build:admin`.
+ * Parent / Consumers: Loaded by Next.js CLI during `dev:admin` and `build:admin`
+ *                     (Vercel project: heartist-admin, Root Directory: apps/admin).
  */
 
 import path from "node:path";
