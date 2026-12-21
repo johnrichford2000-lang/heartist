@@ -16,6 +16,7 @@ import { supabase, createEphemeralClient } from "@/lib/supabase";
 import { fetchSystemSetting } from "@/lib/fusionSync";
 import CustomDropdown from "@/components/CustomDropdown";
 import BadgeIcon, { getBadgeDefinition } from "@/components/BadgeIcon";
+import OtpCodeInput from "@/components/OtpCodeInput";
 
 const DEFAULT_AVATAR = "https://zdnmideipijqfehgzmos.supabase.co/storage/v1/object/public/avatars/default_avatar.jpg";
 const ROLES = [
@@ -24,36 +25,42 @@ const ROLES = [
   { id: "supporter", title: "Supporter", label: "Supporter", color: "#EC4899" },
 ];
 
+/**
+ * Standard high-contrast eye / eye-off toggle icon for password visibility controls.
+ */
 const PasswordEye = ({ show }: { show: boolean }) => (
   <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
     {show ? (
-      <svg 
-        width="19" 
-        height="19" 
-        viewBox="0 0 24 24" 
-        fill="#FFE600" 
-        style={{ 
-          filter: "drop-shadow(0 0 5px #FFE600) drop-shadow(0 0 10px rgba(255, 230, 0, 0.75))", 
-          transition: "all 0.3s ease" 
-        }}
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
       >
-        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+        <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
+        <line x1="1" y1="1" x2="23" y2="23" />
       </svg>
     ) : (
-      <svg 
-        width="19" 
-        height="19" 
-        viewBox="0 0 24 24" 
-        fill="#8E8E93" 
-        style={{ 
-          filter: "drop-shadow(0 0 2px rgba(0,0,0,0.5))", 
-          transition: "all 0.3s ease" 
-        }}
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
       >
-        {/* Left half with jagged crack */}
-        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09l-1.8 3.5 3.2 2-2.5 3.5 1.5 2.5L12 21.35z"/>
-        {/* Right half with jagged crack */}
-        <path d="M12.8 5.09C13.89 3.81 15.56 3 17.3 3 20.38 3 22.8 5.42 22.8 8.5c0 3.78-3.4 6.86-8.55 11.54L12.8 21.35l1.2-3.15-1.5-2.5 2.5-3.5-3.2-2 1-3.11z"/>
+        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+        <circle cx="12" cy="12" r="3" />
       </svg>
     )}
   </span>
@@ -91,6 +98,8 @@ const CriteriaDot = () => (
 
 export default function LoginPage() {
   const [activeTab, setActiveTab] = useState<"login" | "register" | "verify">("login");
+  // Two-step registration progress (1: Profile Photo & Basic Info, 2: Email, Badge, Password & Terms)
+  const [registerStep, setRegisterStep] = useState<1 | 2>(1);
   const [accounts, setAccounts] = useState<any[]>([]);
   const [verificationCode, setVerificationCode] = useState("");
 
@@ -238,6 +247,32 @@ export default function LoginPage() {
     !agreeToTerms ||
     !regPassValidation.isValid ||
     regPassword !== regConfirmPassword;
+
+  /**
+   * Validates Step 1 registration fields (Name and Birthday / 6+ age policy)
+   * before advancing the user to Step 2 (Email, Badge, Password, and Terms).
+   */
+  const handleContinueRegisterStep = () => {
+    setError("");
+    if (!regFirstName.trim() || !regLastName.trim() || !regBirthDate) {
+      setError("Please fill in your First Name, Last Name, and Birthday to continue.");
+      return;
+    }
+    const nameRegex = /^[A-Za-z\s]+$/;
+    if (!nameRegex.test(regFirstName.trim()) || !nameRegex.test(regLastName.trim())) {
+      setError("First Name and Last Name must only contain letters.");
+      return;
+    }
+    if (regMiddleName.trim() && !nameRegex.test(regMiddleName.trim())) {
+      setError("Middle Name must only contain letters.");
+      return;
+    }
+    if (calculateAge(regBirthDate) <= 5) {
+      setError("Registration is restricted to participants aged 6 and above. Children aged 0–5 are not eligible.");
+      return;
+    }
+    setRegisterStep(2);
+  };
 
   const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -1238,1103 +1273,798 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="main-container" style={{ padding: "60px 20px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "100vh" }}>
-      {/* Top-Left Back Button (Pure SVG Icon, Fixed to Screen Top-Left, Navigates to Main Home) */}
-      <Link
-        href="/"
-        aria-label="Back to Dashboard"
-        style={{
-          position: "fixed",
-          top: "18px",
-          left: "18px",
-          zIndex: 900,
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "center",
-          width: "44px",
-          height: "44px",
-          borderRadius: "12px",
-          background: "rgba(10, 10, 10, 0.75)",
-          backdropFilter: "blur(10px)",
-          WebkitBackdropFilter: "blur(10px)",
-          border: "1px solid var(--neon-yellow)",
-          color: "var(--neon-yellow)",
-          textDecoration: "none",
-          boxShadow: "0 0 14px rgba(255, 234, 0, 0.2)",
-          transition: "all 0.25s ease",
-          cursor: "pointer"
-        }}
-        onMouseOver={(e) => {
-          e.currentTarget.style.background = "rgba(255, 234, 0, 0.18)";
-          e.currentTarget.style.boxShadow = "0 0 20px rgba(255, 234, 0, 0.45)";
-          e.currentTarget.style.transform = "translateX(-3px)";
-        }}
-        onMouseOut={(e) => {
-          e.currentTarget.style.background = "rgba(10, 10, 10, 0.75)";
-          e.currentTarget.style.boxShadow = "0 0 14px rgba(255, 234, 0, 0.2)";
-          e.currentTarget.style.transform = "translateX(0)";
-        }}
-      >
-        <svg 
-          width="22" 
-          height="22" 
-          viewBox="0 0 24 24" 
-          fill="none" 
-          stroke="currentColor" 
-          strokeWidth="2.5" 
-          strokeLinecap="round" 
+    <main className="auth-page-shell">
+      {/* Top-Left Back Button returning to the Member Portal Home */}
+      <Link href="/" aria-label="Back to Portal Home" className="auth-back-btn">
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
           strokeLinejoin="round"
+          aria-hidden="true"
         >
-          <line x1="19" y1="12" x2="5" y2="12"></line>
-          <polyline points="12 19 5 12 12 5"></polyline>
+          <line x1="19" y1="12" x2="5" y2="12" />
+          <polyline points="12 19 5 12 12 5" />
         </svg>
       </Link>
 
-      <HeartistLogo className="animated-glow-text" width={60} height={60} />
-      <h1 className="glow-text-yellow" style={{ fontFamily: "var(--font-outfit)", fontSize: "2rem", marginTop: "20px", marginBottom: "30px", textTransform: "uppercase" }}>
-        Heartist Portal
-      </h1>
-      
-      <div style={{ 
-        width: "100%", 
-        maxWidth: "450px", 
-        padding: "0", 
-        background: "rgba(16, 16, 22, 0.85)", 
-        backdropFilter: "blur(16px)",
-        WebkitBackdropFilter: "blur(16px)",
-        borderRadius: "16px",
-        border: "1px solid rgba(255, 255, 255, 0.16)", 
-        boxShadow: "0 12px 40px rgba(0, 0, 0, 0.6)",
-        overflow: "hidden", 
-        display: "flex", 
-        flexDirection: "column" 
-      }}>
-        
-        {/* Tabs / Header */}
-        {activeTab === "verify" ? (
-          <div style={{ 
-            display: "flex", 
-            alignItems: "center", 
-            justifyContent: "space-between", 
-            padding: "16px 24px", 
-            borderBottom: "1px solid rgba(255,255,255,0.12)", 
-            background: "rgba(255,255,255,0.03)" 
-          }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "var(--neon-yellow)" }}></span>
-              <span style={{ color: "#ffffff", fontFamily: "var(--font-outfit)", fontWeight: "bold", fontSize: "0.95rem", letterSpacing: "1px" }}>
-                EMAIL VERIFICATION
-              </span>
-            </div>
+      {/* Clean Standard Centered Auth Card (v1 Option 1 + Option 6 Profile Photo) */}
+      <div className="auth-card">
+        {/* Brand Header inside the card so the Heartist logo is never clipped */}
+        <div className="auth-brand-header">
+          <div className="auth-logo-badge">
+            <HeartistLogo width={30} height={30} />
+          </div>
+          <h1 className="auth-brand-title">Heartist Portal</h1>
+          <p className="auth-brand-subtitle">
+            {activeTab === "verify"
+              ? "Verify your email to complete registration"
+              : activeTab === "register"
+                ? "Create your youth ministry member account"
+                : "Sign in to your member account"}
+          </p>
+        </div>
+
+        {/* Segmented Pill Switcher (hidden during Email Verification step) */}
+        {activeTab !== "verify" && (
+          <div className="auth-pill-switch" role="tablist" aria-label="Authentication Mode">
             <button
               type="button"
-              onClick={() => { setActiveTab("register"); setError(""); setMessage(""); }}
-              style={{ background: "transparent", border: "none", color: "rgba(255,255,255,0.6)", fontSize: "0.82rem", cursor: "pointer", textDecoration: "underline", fontFamily: "var(--font-outfit)" }}
-            >
-              Back to Register
-            </button>
-          </div>
-        ) : (
-          <div style={{ display: "flex", borderBottom: "1px solid rgba(255,255,255,0.1)" }}>
-            <button 
-              type="button"
-              onClick={() => { setActiveTab("login"); setError(""); }}
-              style={{ 
-                flex: 1, 
-                padding: "15px", 
-                background: activeTab === "login" ? "rgba(255,255,255,0.05)" : "transparent",
-                color: activeTab === "login" ? "#ffffff" : "rgba(255,255,255,0.5)",
-                borderTop: "none",
-                borderLeft: "none",
-                borderRight: "none",
-                borderBottom: activeTab === "login" ? "2px solid var(--neon-yellow)" : "2px solid transparent",
-                fontFamily: "var(--font-outfit)",
-                fontWeight: "bold",
-                cursor: "pointer",
-                transition: "all 0.3s"
+              role="tab"
+              aria-selected={activeTab === "login"}
+              data-active={activeTab === "login" ? "true" : undefined}
+              onClick={() => {
+                setActiveTab("login");
+                setRegisterStep(1);
+                setError("");
+                setMessage("");
               }}
+              className="auth-pill-tab"
             >
-              LOGIN
+              Sign In
             </button>
-            <button 
+            <button
               type="button"
-              onClick={() => { setActiveTab("register"); setError(""); }}
-              style={{ 
-                flex: 1, 
-                padding: "15px", 
-                background: activeTab === "register" ? "rgba(255,255,255,0.05)" : "transparent",
-                color: activeTab === "register" ? "#ffffff" : "rgba(255,255,255,0.5)",
-                borderTop: "none",
-                borderLeft: "none",
-                borderRight: "none",
-                borderBottom: activeTab === "register" ? "2px solid var(--neon-yellow)" : "2px solid transparent",
-                fontFamily: "var(--font-outfit)",
-                fontWeight: "bold",
-                cursor: "pointer",
-                transition: "all 0.3s"
+              role="tab"
+              aria-selected={activeTab === "register"}
+              data-active={activeTab === "register" ? "true" : undefined}
+              onClick={() => {
+                setActiveTab("register");
+                setRegisterStep(1);
+                setError("");
+                setMessage("");
               }}
+              className="auth-pill-tab"
             >
-              REGISTER
+              Create Account
             </button>
           </div>
         )}
 
-        {/* Forms Container */}
-        <div style={{ 
-          padding: activeTab === "verify" ? "28px 24px" : "30px", 
-          overflowY: activeTab === "verify" ? "visible" : "auto", 
-          maxHeight: activeTab === "verify" ? "none" : "65vh" 
-        }}>
-          {error && <p style={{ color: "#FF6B6B", textAlign: "center", fontSize: "0.85rem", marginTop: 0, marginBottom: "15px", background: "rgba(255,107,107,0.1)", padding: "10px", borderRadius: "8px", border: "1px solid rgba(255,107,107,0.2)" }}>{error}</p>}
-          {message && <p style={{ color: "#00FF80", textAlign: "center", fontSize: "0.85rem", marginTop: 0, marginBottom: "15px", background: "rgba(0,255,128,0.1)", padding: "10px", borderRadius: "8px", border: "1px solid rgba(0,255,128,0.2)" }}>{message}</p>}
+        {/* Inline error and success feedback banners */}
+        {error && <p className="auth-alert auth-alert-error">{error}</p>}
+        {message && <p className="auth-alert auth-alert-success">{message}</p>}
 
-          {activeTab === "verify" ? (
-            <form onSubmit={handleVerifyOtp} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "20px", width: "100%" }}>
-              
-              {/* Info Box */}
-              <div style={{ 
-                width: "100%", 
-                background: "rgba(255, 255, 255, 0.04)", 
-                border: "1px solid rgba(255, 255, 255, 0.12)", 
-                borderRadius: "12px", 
-                padding: "18px 16px", 
-                textAlign: "center",
-                display: "flex",
-                flexDirection: "column",
-                gap: "8px"
-              }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "6px" }}>
-                  <span style={{ fontSize: "0.78rem", color: "#ffffff", textTransform: "uppercase", letterSpacing: "1.2px", fontWeight: "bold" }}>
-                    Verification Code Sent
-                  </span>
-                  <span style={{ 
-                    fontSize: "0.78rem", 
-                    color: codeExpiry === 0 ? "#FF6B6B" : "#ffffff", 
-                    fontFamily: "monospace, var(--font-outfit)", 
-                    fontWeight: "bold",
-                    background: "rgba(255, 255, 255, 0.08)",
-                    padding: "3px 10px",
-                    borderRadius: "6px",
-                    border: codeExpiry === 0 ? "1px solid rgba(255, 107, 107, 0.4)" : "1px solid rgba(255, 255, 255, 0.15)"
-                  }}>
-                    {codeExpiry > 0 ? (
-                      <>
-                        <span style={{ color: "rgba(255,255,255,0.6)", fontWeight: "normal" }}>Expires: </span>
-                        <span style={{ color: "var(--neon-yellow)", fontWeight: "bold" }}>
-                          {Math.floor(codeExpiry / 60).toString().padStart(2, "0")}:{(codeExpiry % 60).toString().padStart(2, "0")}
-                        </span>
-                      </>
-                    ) : (
-                      "Expired"
-                    )}
-                  </span>
-                </div>
+        {activeTab === "verify" ? (
+          /* ================= 6-DIGIT EMAIL VERIFICATION VIEW ================= */
+          <form onSubmit={handleVerifyOtp} className="auth-form" style={{ alignItems: "center" }}>
+            <div style={{ textAlign: "center", width: "100%" }}>
+              <p style={{ margin: "0 0 4px", fontSize: "0.84rem", color: "var(--text-muted)", fontFamily: "var(--font-outfit)" }}>
+                We sent a 6-digit verification code to
+              </p>
+              <p style={{ margin: "0 0 10px", fontSize: "0.98rem", fontWeight: 800, color: "var(--text-main)", wordBreak: "break-all", fontFamily: "var(--font-outfit)" }}>
+                {regEmail}
+              </p>
+              <span className="auth-timer-pill" data-expired={codeExpiry === 0 ? "true" : undefined}>
+                {codeExpiry > 0
+                  ? `Expires in ${Math.floor(codeExpiry / 60).toString().padStart(2, "0")}:${(codeExpiry % 60).toString().padStart(2, "0")}`
+                  : "Code Expired"}
+              </span>
+              <p style={{ margin: "10px 0 0", fontSize: "0.78rem", color: "var(--text-muted)", lineHeight: 1.45, fontFamily: "var(--font-outfit)" }}>
+                {codeExpiry > 0
+                  ? "Check your inbox (and spam folder), then type or paste the 6-digit code below."
+                  : "This code has expired. Tap Resend Code below to receive a fresh 6-digit code."}
+              </p>
+            </div>
 
-                <p style={{ color: "#ffffff", fontSize: "1.05rem", margin: 0, wordBreak: "break-all", fontFamily: "var(--font-outfit)", fontWeight: "bold" }}>
-                  {regEmail}
-                </p>
-                <p style={{ color: "rgba(255, 255, 255, 0.65)", fontSize: "0.82rem", margin: "2px 0 0 0", lineHeight: "1.4" }}>
-                  {codeExpiry > 0 
-                    ? "Please check your inbox (and spam folder) for the 6-digit code."
-                    : "The 6-digit code has expired. Check the resend box below to request a new code."
-                  }
-                </p>
-              </div>
+            {/* Familiar 6 individual digit boxes */}
+            <div style={{ width: "100%" }}>
+              <OtpCodeInput
+                value={verificationCode}
+                onChange={setVerificationCode}
+                disabled={codeExpiry === 0 || isVerifying}
+                isExpired={codeExpiry === 0}
+                autoFocus
+                ariaLabel="Email verification 6-digit code"
+              />
+            </div>
 
-              {/* 6-Digit Code Input */}
-              <div style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "center", gap: "8px" }}>
-                <label style={{ fontSize: "0.85rem", color: "rgba(255,255,255,0.9)", fontFamily: "var(--font-outfit)", fontWeight: "500" }}>
-                  Enter 6-Digit Code
-                </label>
-                <input 
-                  type="text" 
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  placeholder="------" 
-                  value={verificationCode}
-                  disabled={codeExpiry === 0}
-                  onChange={(e) => setVerificationCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
-                  maxLength={6}
-                  style={{ 
-                    width: "100%",
-                    maxWidth: "280px",
-                    textAlign: "center", 
-                    letterSpacing: "12px", 
-                    padding: "13px 10px", 
-                    borderRadius: "10px", 
-                    background: codeExpiry === 0 ? "rgba(255,255,255,0.02)" : "rgba(0,0,0,0.6)", 
-                    border: codeExpiry === 0 
-                      ? "1px solid rgba(255,107,107,0.3)" 
-                      : verificationCode.length === 6 
-                        ? "1.5px solid var(--neon-yellow)" 
-                        : "1px solid rgba(255,255,255,0.3)", 
-                    color: codeExpiry === 0 ? "#FF6B6B" : "#ffffff", 
-                    outline: "none", 
-                    fontFamily: "monospace, var(--font-outfit)", 
-                    fontSize: "1.85rem", 
-                    fontWeight: "bold",
-                    boxShadow: verificationCode.length === 6 && codeExpiry > 0 ? "0 0 12px rgba(255, 234, 0, 0.2)" : "none",
-                    transition: "all 0.2s"
-                  }}
-                />
-              </div>
-
-              {/* Resend Action Box */}
-              <div style={{ 
-                width: "100%", 
-                background: "rgba(255, 255, 255, 0.03)", 
-                border: "1px solid rgba(255, 255, 255, 0.1)", 
-                borderRadius: "8px", 
-                padding: "10px 14px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: "12px"
-              }}>
-                <span style={{ 
-                  fontSize: "0.85rem", 
-                  color: "rgba(255, 255, 255, 0.9)",
-                  fontFamily: "var(--font-outfit)"
-                }}>
-                  Didn&apos;t get a code?
-                </span>
-
-                <button
-                  type="button"
-                  disabled={resendCooldown > 0 || isResending}
-                  onClick={handleResendOtp}
-                  style={{
-                    background: resendCooldown > 0 || isResending ? "rgba(255, 255, 255, 0.05)" : "transparent",
-                    border: resendCooldown > 0 || isResending ? "1px solid rgba(255, 255, 255, 0.15)" : "1px solid rgba(255, 255, 255, 0.35)",
-                    borderRadius: "6px",
-                    padding: "7px 14px",
-                    color: resendCooldown > 0 || isResending ? "rgba(255,255,255,0.4)" : "#ffffff",
-                    fontSize: "0.82rem",
-                    fontFamily: "var(--font-outfit)",
-                    fontWeight: "bold",
-                    cursor: resendCooldown > 0 || isResending ? "not-allowed" : "pointer",
-                    transition: "all 0.2s",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "6px"
-                  }}
-                  onMouseEnter={(e) => {
-                    if (resendCooldown === 0 && !isResending) {
-                      e.currentTarget.style.borderColor = "var(--neon-yellow)";
-                      e.currentTarget.style.color = "var(--neon-yellow)";
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    if (resendCooldown === 0 && !isResending) {
-                      e.currentTarget.style.borderColor = "rgba(255, 255, 255, 0.35)";
-                      e.currentTarget.style.color = "#ffffff";
-                    }
-                  }}
-                >
-                  {isResending ? (
-                    <>
-                      <span className="heartist-spinner" style={{ width: "12px", height: "12px", borderWidth: "1.5px" }} />
-                      Sending...
-                    </>
-                  ) : resendCooldown > 0 ? (
-                    `Resend in ${resendCooldown}s`
-                  ) : (
-                    "Resend Code"
-                  )}
-                </button>
-              </div>
-
-              {/* Action Button */}
-              <button 
-                type="submit"
-                disabled={isVerifying || verificationCode.length !== 6 || codeExpiry === 0}
-                style={{ 
-                  width: "100%",
-                  padding: "14px", 
-                  background: verificationCode.length === 6 && !isVerifying && codeExpiry > 0 ? "var(--neon-yellow)" : "rgba(255,255,255,0.05)", 
-                  color: verificationCode.length === 6 && !isVerifying && codeExpiry > 0 ? "#000000" : "rgba(255,255,255,0.3)", 
-                  border: verificationCode.length === 6 && !isVerifying && codeExpiry > 0 ? "1px solid var(--neon-yellow)" : "1px solid rgba(255,255,255,0.12)", 
-                  borderRadius: "8px", 
-                  fontFamily: "var(--font-outfit)", 
-                  fontWeight: "bold", 
-                  fontSize: "1rem", 
-                  cursor: verificationCode.length === 6 && !isVerifying && codeExpiry > 0 ? "pointer" : "not-allowed", 
-                  opacity: verificationCode.length === 6 && !isVerifying && codeExpiry > 0 ? 1 : 0.6,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "10px",
-                  transition: "all 0.2s",
-                  boxShadow: "none"
-                }}
-              >
-                {isVerifying && <span className="heartist-spinner" style={{ borderColor: "rgba(0,0,0,0.2)", borderTopColor: "#000" }} />}
-                {isVerifying 
-                  ? "Verifying Code..." 
-                  : codeExpiry === 0 
-                    ? "Code Expired - Please Resend" 
-                    : "Verify Email"}
-              </button>
-
+            {/* Resend Code bar */}
+            <div className="auth-resend-bar">
+              <span style={{ fontSize: "0.8rem", color: "var(--text-muted)", fontFamily: "var(--font-outfit)" }}>
+                Didn&apos;t receive the code?
+              </span>
               <button
                 type="button"
-                onClick={() => {
-                   setActiveTab("register");
-                   setMessage("");
-                   setError("");
-                }}
-                style={{ 
-                  background: "transparent", 
-                  border: "none", 
-                  color: "rgba(255,255,255,0.7)", 
-                  cursor: "pointer", 
-                  textDecoration: "underline", 
-                  fontSize: "0.85rem",
-                  fontFamily: "var(--font-outfit)",
-                  marginTop: "-5px",
-                  transition: "color 0.2s"
-                }}
-                onMouseEnter={(e) => e.currentTarget.style.color = "#ffffff"}
-                onMouseLeave={(e) => e.currentTarget.style.color = "rgba(255,255,255,0.7)"}
-              >
-                Wrong email? Go back to edit
-              </button>
-            </form>
-          ) : activeTab === "login" ? (
-            <form onSubmit={handleLogin} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-              {/* Email / First Name field with lower-right Change Email? */}
-              <div style={{ display: "flex", flexDirection: "column" }}>
-                <input 
-                  type="text" 
-                  placeholder="Email or First Name" 
-                  value={loginIdentifier}
-                  onChange={(e) => setLoginIdentifier(e.target.value)}
-                  style={{ width: "100%", padding: "12px 15px", borderRadius: "8px", background: "rgba(0,0,0,0.5)", border: "1px solid rgba(255,255,255,0.2)", color: "white", outline: "none", fontFamily: "var(--font-outfit)", fontSize: "1rem" }}
-                />
-                <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "4px", paddingRight: "2px" }}>
-                  <button 
-                    type="button" 
-                    onClick={() => {
-                      setShowChangeEmailModal(true);
-                      setChangeEmailStep("auth");
-                      setChangeEmailError("");
-                      setChangeEmailMessage("");
-                      if (loginIdentifier.includes("@") && loginIdentifier.includes(".")) {
-                        setChangeCurrentEmail(loginIdentifier.trim());
-                      } else {
-                        setChangeCurrentEmail("");
-                      }
-                      setChangeCurrentPassword("");
-                      setChangeNewEmail("");
-                      setChangeEmailCode("");
-                    }} 
-                    style={{ 
-                      background: "none", 
-                      border: "none", 
-                      color: "var(--text-muted)", 
-                      fontSize: "0.8rem", 
-                      cursor: "pointer", 
-                      textDecoration: "underline", 
-                      padding: "2px 0", 
-                      fontFamily: "var(--font-outfit)",
-                      transition: "color 0.2s"
-                    }}
-                    onMouseOver={(e) => (e.currentTarget.style.color = "var(--neon-yellow)")}
-                    onMouseOut={(e) => (e.currentTarget.style.color = "var(--text-muted)")}
-                  >
-                    Change Email?
-                  </button>
-                </div>
-              </div>
-
-              {/* Password field with lower-right Forgot Password? and Remember Me checkbox */}
-              <div style={{ display: "flex", flexDirection: "column" }}>
-                <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
-                  <input 
-                    type={showLoginPwd ? "text" : "password"} 
-                    placeholder="Password" 
-                    value={loginPassword}
-                    onChange={(e) => setLoginPassword(e.target.value)}
-                    style={{ width: "100%", paddingTop: "12px", paddingBottom: "12px", paddingLeft: "15px", paddingRight: "45px", borderRadius: "8px", background: "rgba(0,0,0,0.5)", border: "1px solid rgba(255,255,255,0.2)", color: "white", outline: "none", fontFamily: "var(--font-outfit)", fontSize: "1rem" }}
-                  />
-                  <button 
-                    type="button"
-                    onClick={() => setShowLoginPwd(!showLoginPwd)}
-                    style={{ position: "absolute", right: "10px", background: "transparent", border: "none", cursor: "pointer", fontSize: "1.2rem", padding: "5px" }}
-                  >
-                    <PasswordEye show={showLoginPwd} />
-                  </button>
-                </div>
-
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "6px", padding: "0 2px" }}>
-                  <label style={{ display: "inline-flex", alignItems: "center", gap: "7px", cursor: "pointer", fontSize: "0.82rem", color: "var(--text-muted)", fontFamily: "var(--font-outfit)", userSelect: "none" }}>
-                    <input 
-                      type="checkbox" 
-                      checked={rememberMe}
-                      onChange={(e) => setRememberMe(e.target.checked)}
-                      style={{ 
-                        width: "16px", 
-                        height: "16px", 
-                        cursor: "pointer", 
-                        accentColor: "var(--neon-yellow)" 
-                      }}
-                    />
-                    Remember Me
-                  </label>
-
-                  <button 
-                    type="button" 
-                    onClick={() => {
-                      setShowForgotPwdModal(true);
-                      setForgotError("");
-                      setForgotMessage("");
-                      setForgotStep("request");
-                      setForgotEmail(loginIdentifier.includes("@") ? loginIdentifier : "");
-                      setForgotCode("");
-                      setForgotNewPassword("");
-                      setForgotConfirmPassword("");
-                    }} 
-                    style={{ 
-                      background: "none", 
-                      border: "none", 
-                      color: "var(--neon-yellow)", 
-                      fontSize: "0.8rem", 
-                      cursor: "pointer", 
-                      textDecoration: "underline", 
-                      padding: "2px 0", 
-                      fontFamily: "var(--font-outfit)" 
-                    }}
-                  >
-                    Forgot Password?
-                  </button>
-                </div>
-              </div>
-
-              <button 
-                type="submit"
-                disabled={isLoggingIn}
-                className="glow-text-yellow"
-                style={{ 
-                  marginTop: "10px", 
-                  padding: "15px", 
-                  background: isLoggingIn ? "rgba(255,234,0,0.1)" : "transparent", 
-                  color: "var(--neon-yellow)", 
-                  border: "1px solid var(--neon-yellow)", 
-                  borderRadius: "8px", 
-                  fontFamily: "var(--font-outfit)", 
-                  fontWeight: "bold", 
-                  fontSize: "1.1rem", 
-                  cursor: isLoggingIn ? "not-allowed" : "pointer", 
-                  opacity: isLoggingIn ? 0.7 : 1,
-                  display: "flex",
+                disabled={resendCooldown > 0 || isResending}
+                onClick={handleResendOtp}
+                className="auth-link-btn"
+                style={{
+                  opacity: resendCooldown > 0 || isResending ? 0.5 : 1,
+                  cursor: resendCooldown > 0 || isResending ? "not-allowed" : "pointer",
+                  display: "inline-flex",
                   alignItems: "center",
-                  justifyContent: "center",
-                  gap: "10px",
-                  transition: "all 0.3s" 
+                  gap: "6px",
                 }}
               >
-                {isLoggingIn && <span className="heartist-spinner" />}
-                {isLoggingIn ? "Entering Portal..." : "Enter Portal"}
+                {isResending ? (
+                  <>
+                    <span className="heartist-spinner" style={{ width: "12px", height: "12px", borderWidth: "1.5px" }} />
+                    Sending...
+                  </>
+                ) : resendCooldown > 0 ? (
+                  `Resend in ${resendCooldown}s`
+                ) : (
+                  "Resend Code"
+                )}
               </button>
+            </div>
 
-              <p style={{ textAlign: "center", color: "var(--text-muted)", fontSize: "0.85rem", marginTop: "5px", fontFamily: "var(--font-outfit)" }}>
-                Don&apos;t have an account yet?{" "}
-                <span 
-                  onClick={() => { setActiveTab("register"); setError(""); setMessage(""); }}
-                  style={{ color: "var(--neon-yellow)", cursor: "pointer", fontWeight: "bold", textDecoration: "underline" }}
+            <button
+              type="submit"
+              disabled={isVerifying || verificationCode.length !== 6 || codeExpiry === 0}
+              className="auth-btn-primary"
+            >
+              {isVerifying && <span className="heartist-spinner" style={{ borderColor: "rgba(0,0,0,0.2)", borderTopColor: "#111" }} />}
+              {isVerifying
+                ? "Verifying Code..."
+                : codeExpiry === 0
+                  ? "Code Expired — Please Resend"
+                  : "Verify & Enter Portal"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab("register");
+                setRegisterStep(2);
+                setMessage("");
+                setError("");
+              }}
+              className="auth-link-btn"
+              style={{ color: "var(--text-muted)", fontWeight: 600 }}
+            >
+              Wrong email? Go back to edit
+            </button>
+          </form>
+        ) : activeTab === "login" ? (
+          /* ================= SIGN IN FORM ================= */
+          <form onSubmit={handleLogin} className="auth-form">
+            <div className="auth-field">
+              <label htmlFor="login-identifier" className="auth-label">
+                Email or First Name
+              </label>
+              <input
+                id="login-identifier"
+                type="text"
+                autoComplete="username"
+                placeholder="you@email.com or Richford"
+                value={loginIdentifier}
+                onChange={(e) => setLoginIdentifier(e.target.value)}
+                className="auth-input"
+              />
+            </div>
+
+            <div className="auth-field">
+              <div className="auth-label-row">
+                <label htmlFor="login-password" className="auth-label">
+                  Password
+                </label>
+                <button
+                  type="button"
+                  className="auth-link-btn"
+                  onClick={() => {
+                    setShowForgotPwdModal(true);
+                    setForgotError("");
+                    setForgotMessage("");
+                    setForgotStep("request");
+                    setForgotEmail(loginIdentifier.includes("@") ? loginIdentifier : "");
+                    setForgotCode("");
+                    setForgotNewPassword("");
+                    setForgotConfirmPassword("");
+                  }}
                 >
-                  Register here
-                </span>
-              </p>
-            </form>
-          ) : (
-            <form onSubmit={handleRegister} style={{ display: "flex", flexDirection: "column", gap: "15px" }}>
-              {/* Profile Picture Section */}
-              <div style={{ textAlign: "center", marginBottom: "10px" }}>
-                <p style={{ color: "var(--neon-white)", fontSize: "0.85rem", marginBottom: "8px", fontFamily: "var(--font-outfit)", fontWeight: "bold" }}>
-                  Profile
-                </p>
-                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "8px" }}>
-                  <div 
-                    onClick={() => document.getElementById("reg-avatar-upload")?.click()}
-                    style={{
-                      width: "80px",
-                      height: "80px",
-                      borderRadius: "50%",
-                      border: "2px solid var(--neon-yellow)",
-                      position: "relative",
-                      cursor: "pointer",
-                      overflow: "hidden",
-                      boxShadow: "0 0 15px rgba(255, 234, 0, 0.2)",
-                      background: "#000",
-                      transition: "transform 0.2s"
-                    }}
-                    onMouseEnter={(e) => e.currentTarget.style.transform = "scale(1.05)"}
-                    onMouseLeave={(e) => e.currentTarget.style.transform = "scale(1)"}
-                    title="Click to change profile picture"
-                  >
-                    <img 
-                      src={selectedAvatar} 
-                      alt="Profile" 
-                      style={{ width: "100%", height: "100%", objectFit: "cover" }} 
-                    />
-                    <div style={{ 
-                      position: "absolute", 
-                      bottom: "0", 
-                      left: "0", 
-                      right: "0", 
-                      background: "rgba(0,0,0,0.65)", 
-                      color: "var(--neon-yellow)", 
-                      fontSize: "0.68rem", 
-                      padding: "2px 0",
-                      textAlign: "center",
-                      fontFamily: "var(--font-outfit)",
-                      fontWeight: "bold"
-                    }}>
-                      Edit
+                  Forgot password?
+                </button>
+              </div>
+              <div className="auth-input-wrap">
+                <input
+                  id="login-password"
+                  type={showLoginPwd ? "text" : "password"}
+                  autoComplete="current-password"
+                  placeholder="Enter your password"
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  className="auth-input auth-input-pwd"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowLoginPwd(!showLoginPwd)}
+                  className="auth-eye-btn"
+                  aria-label={showLoginPwd ? "Hide password" : "Show password"}
+                  title={showLoginPwd ? "Hide password" : "Show password"}
+                >
+                  <PasswordEye show={showLoginPwd} />
+                </button>
+              </div>
+            </div>
+
+            <div className="auth-remember-row">
+              <label className="auth-checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  style={{ width: "16px", height: "16px", cursor: "pointer", accentColor: "var(--neon-yellow)" }}
+                />
+                Remember me
+              </label>
+            </div>
+
+            <button type="submit" disabled={isLoggingIn} className="auth-btn-primary">
+              {isLoggingIn && <span className="heartist-spinner" style={{ borderColor: "rgba(0,0,0,0.2)", borderTopColor: "#111" }} />}
+              {isLoggingIn ? "Signing In..." : "Sign In"}
+            </button>
+
+            <div className="auth-footer-divider" />
+
+            <p className="auth-footer-note">
+              Lost access to your email?{" "}
+              <button
+                type="button"
+                className="auth-link-btn"
+                onClick={() => {
+                  setShowChangeEmailModal(true);
+                  setChangeEmailStep("auth");
+                  setChangeEmailError("");
+                  setChangeEmailMessage("");
+                  if (loginIdentifier.includes("@") && loginIdentifier.includes(".")) {
+                    setChangeCurrentEmail(loginIdentifier.trim());
+                  } else {
+                    setChangeCurrentEmail("");
+                  }
+                  setChangeCurrentPassword("");
+                  setChangeNewEmail("");
+                  setChangeEmailCode("");
+                }}
+              >
+                Change email address
+              </button>
+            </p>
+          </form>
+        ) : (
+          /* ================= 2-STEP CREATE ACCOUNT FORM ================= */
+          <form onSubmit={handleRegister} className="auth-form">
+            {/* Step Progress Indicator */}
+            <div>
+              <div className="auth-step-meta">
+                <span>{registerStep === 1 ? "Step 1 of 2 — Basic Info" : "Step 2 of 2 — Security & Badge"}</span>
+                <span style={{ color: "var(--neon-yellow)" }}>{registerStep === 1 ? "50%" : "100%"}</span>
+              </div>
+              <div className="auth-step-bars" aria-hidden="true">
+                <div className="auth-step-bar" data-done="true" />
+                <div className="auth-step-bar" data-done={registerStep === 2 ? "true" : undefined} />
+              </div>
+            </div>
+
+            {registerStep === 1 ? (
+              <>
+                {/* Compact Horizontal Profile Photo Picker (Hybrid Option 6 style) */}
+                <div
+                  className="auth-photo-card"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => document.getElementById("reg-avatar-upload")?.click()}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      document.getElementById("reg-avatar-upload")?.click();
+                    }
+                  }}
+                  title="Tap to upload a profile photo"
+                >
+                  <div className="auth-photo-left">
+                    <div className="auth-photo-avatar">
+                      {selectedAvatar && selectedAvatar !== DEFAULT_AVATAR ? (
+                        <img src={selectedAvatar} alt="Selected profile preview" />
+                      ) : (
+                        <>
+                          <img src={DEFAULT_AVATAR} alt="Default profile avatar" />
+                          <span className="auth-photo-plus-badge" aria-hidden="true">+</span>
+                        </>
+                      )}
                     </div>
-                  </div>
-
-                  <input 
-                    type="file" 
-                    id="reg-avatar-upload" 
-                    accept="image/*" 
-                    style={{ display: "none" }} 
-                    onChange={handleAvatarUpload} 
-                  />
-
-                  {selectedAvatar && selectedAvatar !== DEFAULT_AVATAR ? (
-                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "5px", marginTop: "4px" }}>
-                      <p style={{ color: "var(--text-muted)", fontSize: "0.75rem", margin: 0, fontFamily: "var(--font-outfit)" }}>
-                        Revert to Default:
-                      </p>
-                      <div 
-                        onClick={() => setSelectedAvatar(DEFAULT_AVATAR)}
-                        style={{ 
-                          width: "45px", 
-                          height: "45px", 
-                          borderRadius: "50%", 
-                          cursor: "pointer", 
-                          border: "1px solid rgba(255,255,255,0.2)", 
-                          overflow: "hidden", 
-                          transition: "transform 0.2s",
-                          boxShadow: "0 0 10px rgba(0,0,0,0.5)"
-                        }}
-                        onMouseEnter={(e) => e.currentTarget.style.transform = "scale(1.1)"}
-                        onMouseLeave={(e) => e.currentTarget.style.transform = "scale(1)"}
-                        title="Revert to Default Profile Picture"
-                      >
-                        <img 
-                          src={DEFAULT_AVATAR} 
-                          alt="Default Avatar" 
-                          style={{ width: "100%", height: "100%", objectFit: "cover" }} 
-                        />
+                    <div style={{ minWidth: 0 }}>
+                      <div className="auth-photo-title">Profile Photo</div>
+                      <div className="auth-photo-sub">
+                        {selectedAvatar && selectedAvatar !== DEFAULT_AVATAR
+                          ? "Custom photo selected — tap to change"
+                          : "Tap to upload (optional)"}
                       </div>
                     </div>
-                  ) : (
-                    <span style={{ color: "var(--text-muted)", fontSize: "0.75rem", fontFamily: "var(--font-outfit)" }}>
-                      Default Profile Picture
-                    </span>
+                  </div>
+                  {selectedAvatar && selectedAvatar !== DEFAULT_AVATAR && (
+                    <button
+                      type="button"
+                      className="auth-photo-reset"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedAvatar(DEFAULT_AVATAR);
+                      }}
+                    >
+                      Reset
+                    </button>
                   )}
                 </div>
-              </div>
 
-              {/* Name Fields: First, Middle, Last */}
-              <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-                <input 
-                  type="text" 
-                  placeholder="First Name" 
-                  value={regFirstName}
-                  onChange={(e) => setRegFirstName(formatCapitalizedName(e.target.value))}
-                  style={{ flex: "1 1 120px", padding: "12px 15px", borderRadius: "8px", background: "rgba(0,0,0,0.5)", border: "1px solid rgba(255,255,255,0.2)", color: "white", outline: "none", fontFamily: "var(--font-outfit)", fontSize: "1rem", textTransform: "capitalize" }}
+                <input
+                  type="file"
+                  id="reg-avatar-upload"
+                  accept="image/*"
+                  style={{ display: "none" }}
+                  onChange={handleAvatarUpload}
                 />
-                <input 
-                  type="text" 
-                  placeholder="Middle Name (Optional)" 
-                  title="Middle Name (Optional for formality)"
-                  value={regMiddleName}
-                  onChange={(e) => setRegMiddleName(formatCapitalizedName(e.target.value))}
-                  style={{ flex: "1 1 120px", padding: "12px 15px", borderRadius: "8px", background: "rgba(0,0,0,0.5)", border: "1px solid rgba(255,255,255,0.2)", color: "white", outline: "none", fontFamily: "var(--font-outfit)", fontSize: "1rem", textTransform: "capitalize" }}
-                />
-                <input 
-                  type="text" 
-                  placeholder="Last Name" 
-                  value={regLastName}
-                  onChange={(e) => setRegLastName(formatCapitalizedName(e.target.value))}
-                  style={{ flex: "1 1 120px", padding: "12px 15px", borderRadius: "8px", background: "rgba(0,0,0,0.5)", border: "1px solid rgba(255,255,255,0.2)", color: "white", outline: "none", fontFamily: "var(--font-outfit)", fontSize: "1rem", textTransform: "capitalize" }}
-                />
-              </div>
 
-              {/* Birthday and Contact Number (Balanced Responsive Grid) */}
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: "10px", width: "100%" }}>
-                {/* Birthday Field */}
-                <div style={{ display: "flex", flexDirection: "column", gap: "4px", minWidth: 0, textAlign: "left" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
-                    <label style={{ fontSize: "0.8rem", color: "var(--neon-white)", fontFamily: "var(--font-outfit)", textAlign: "left" }}>
-                      Birthday
+                {/* First & Last Name */}
+                <div className="auth-two-col">
+                  <div className="auth-field">
+                    <label htmlFor="reg-first-name" className="auth-label">
+                      First Name
                     </label>
-                    {regBirthDate && (
-                      <span style={{ 
-                        fontSize: "0.72rem", 
-                        color: isAgeProhibited ? "#FF4D4D" : "var(--neon-yellow)", 
-                        fontWeight: "bold", 
-                        fontFamily: "var(--font-outfit)" 
-                      }}>
-                        {regComputedAge} yrs old {isAgeProhibited && "(Ages 6+ only)"}
+                    <input
+                      id="reg-first-name"
+                      type="text"
+                      placeholder="Richford"
+                      value={regFirstName}
+                      onChange={(e) => setRegFirstName(formatCapitalizedName(e.target.value))}
+                      className="auth-input"
+                      style={{ textTransform: "capitalize" }}
+                    />
+                  </div>
+                  <div className="auth-field">
+                    <label htmlFor="reg-last-name" className="auth-label">
+                      Last Name
+                    </label>
+                    <input
+                      id="reg-last-name"
+                      type="text"
+                      placeholder="Lozano"
+                      value={regLastName}
+                      onChange={(e) => setRegLastName(formatCapitalizedName(e.target.value))}
+                      className="auth-input"
+                      style={{ textTransform: "capitalize" }}
+                    />
+                  </div>
+                </div>
+
+                {/* Middle Name */}
+                <div className="auth-field">
+                  <label htmlFor="reg-middle-name" className="auth-label">
+                    Middle Name <span className="auth-label-optional">(Optional)</span>
+                  </label>
+                  <input
+                    id="reg-middle-name"
+                    type="text"
+                    placeholder="Optional"
+                    value={regMiddleName}
+                    onChange={(e) => setRegMiddleName(formatCapitalizedName(e.target.value))}
+                    className="auth-input"
+                    style={{ textTransform: "capitalize" }}
+                  />
+                </div>
+
+                {/* Birthday & Contact Number */}
+                <div className="auth-two-col">
+                  <div className="auth-field">
+                    <div className="auth-label-row">
+                      <label htmlFor="reg-birthday" className="auth-label">
+                        Birthday
+                      </label>
+                      {regBirthDate && (
+                        <span
+                          style={{
+                            fontSize: "0.72rem",
+                            fontWeight: 700,
+                            color: isAgeProhibited ? "#ef4444" : "var(--neon-yellow)",
+                          }}
+                        >
+                          {regComputedAge} yrs
+                        </span>
+                      )}
+                    </div>
+                    <input
+                      id="reg-birthday"
+                      type="date"
+                      title="Birthday"
+                      value={regBirthDate}
+                      onChange={(e) => setRegBirthDate(e.target.value)}
+                      className="auth-input"
+                      style={{
+                        borderColor: isAgeProhibited ? "#ef4444" : undefined,
+                      }}
+                    />
+                    {isAgeProhibited && (
+                      <span style={{ fontSize: "0.72rem", color: "#ef4444", fontFamily: "var(--font-outfit)" }}>
+                        Ages 6 and above only.
                       </span>
                     )}
                   </div>
-                  <input 
-                    type="date" 
-                    title="Birthday"
-                    value={regBirthDate}
-                    onChange={(e) => setRegBirthDate(e.target.value)}
-                    style={{ 
-                      width: "100%", 
-                      height: "44px", 
-                      minHeight: "44px",
-                      maxHeight: "44px",
-                      boxSizing: "border-box", 
-                      padding: "8px 14px", 
-                      borderRadius: "8px", 
-                      background: "rgba(0,0,0,0.5)", 
-                      border: isAgeProhibited ? "1px solid #FF4D4D" : "1px solid rgba(255,255,255,0.2)", 
-                      color: "white", 
-                      colorScheme: "dark", 
-                      WebkitAppearance: "none",
-                      appearance: "none",
-                      outline: "none", 
-                      fontFamily: "var(--font-outfit)", 
-                      fontSize: "0.95rem",
-                      textAlign: "left"
-                    }}
-                  />
-                  {isAgeProhibited && (
-                    <span style={{ fontSize: "0.72rem", color: "#FF6B6B", fontFamily: "var(--font-outfit)", marginTop: "1px" }}>
-                      Must be at least 6 years old to register.
-                    </span>
-                  )}
+
+                  <div className="auth-field">
+                    <label htmlFor="reg-contact" className="auth-label">
+                      Contact <span className="auth-label-optional">(Optional)</span>
+                    </label>
+                    <input
+                      id="reg-contact"
+                      type="tel"
+                      placeholder="09XX XXX XXXX"
+                      value={regContact}
+                      onChange={(e) => setRegContact(e.target.value.replace(/[^0-9+\-\s]/g, "").slice(0, 16))}
+                      className="auth-input"
+                    />
+                  </div>
                 </div>
 
-                {/* Contact Number Field */}
-                <div style={{ display: "flex", flexDirection: "column", gap: "4px", minWidth: 0, textAlign: "left" }}>
-                  <label style={{ fontSize: "0.8rem", color: "var(--neon-white)", fontFamily: "var(--font-outfit)", textAlign: "left" }}>
-                    Contact Number (Optional)
+                <button
+                  type="button"
+                  onClick={handleContinueRegisterStep}
+                  className="auth-btn-primary"
+                >
+                  Continue to Security &amp; Badge
+                </button>
+              </>
+            ) : (
+              <>
+                {/* Email Address */}
+                <div className="auth-field">
+                  <label htmlFor="reg-email" className="auth-label">
+                    Email Address
                   </label>
-                  <input 
-                    type="tel" 
-                    placeholder="Optional" 
-                    value={regContact}
-                    onChange={(e) => setRegContact(e.target.value.replace(/[^0-9+\-\s]/g, '').slice(0, 16))}
-                    style={{ 
-                      width: "100%", 
-                      height: "44px", 
-                      minHeight: "44px",
-                      maxHeight: "44px",
-                      boxSizing: "border-box", 
-                      padding: "8px 14px", 
-                      borderRadius: "8px", 
-                      background: "rgba(0,0,0,0.5)", 
-                      border: "1px solid rgba(255,255,255,0.2)", 
-                      color: "white", 
-                      outline: "none", 
-                      fontFamily: "var(--font-outfit)", 
-                      fontSize: "0.95rem" 
-                    }}
+                  <input
+                    id="reg-email"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="you@gmail.com"
+                    value={regEmail}
+                    onChange={(e) => setRegEmail(e.target.value)}
+                    className="auth-input"
                   />
                 </div>
-              </div>
 
-              <input 
-                type="email" 
-                placeholder="Email Address" 
-                value={regEmail}
-                onChange={(e) => setRegEmail(e.target.value)}
-                style={{ width: "100%", padding: "12px 15px", borderRadius: "8px", background: "rgba(0,0,0,0.5)", border: "1px solid rgba(255,255,255,0.2)", color: "white", outline: "none", fontFamily: "var(--font-outfit)", fontSize: "1rem" }}
-              />
-
-              {/* Member Badge Selection Section */}
-              <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                  <label style={{ fontSize: "0.85rem", color: "var(--neon-white)", fontFamily: "var(--font-outfit)" }}>
-                    Select Badge
-                  </label>
-                  <CustomDropdown 
-                    options={ROLES.map(r => ({
+                {/* Member Badge Selection */}
+                <div className="auth-field">
+                  <label className="auth-label">Select Badge</label>
+                  <CustomDropdown
+                    options={ROLES.map((r) => ({
                       value: r.id,
                       label: r.label,
                       color: r.color,
                       renderLabel: (isSelected: boolean) => (
                         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                           <BadgeIcon badge={r.id} size={18} color={r.color} />
-                          <span style={{ 
-                            color: isSelected ? r.color : "#FFFFFF", 
-                            fontWeight: isSelected ? "700" : "500",
-                            fontFamily: "var(--font-outfit)",
-                            transition: "color 0.2s ease"
-                          }}>
+                          <span
+                            style={{
+                              color: isSelected ? r.color : "var(--text-main)",
+                              fontWeight: isSelected ? "700" : "500",
+                              fontFamily: "var(--font-outfit)",
+                              transition: "color 0.2s ease",
+                            }}
+                          >
                             {r.title}
                           </span>
                         </div>
-                      )
+                      ),
                     }))}
                     value={regBadge}
                     onChange={(val) => setRegBadge(val)}
                   />
-                  <p style={{ fontSize: "0.75rem", color: "var(--canary-yellow)", margin: "4px 0 2px 4px", fontStyle: "italic", lineHeight: "1.3" }}>
+                  <p style={{ fontSize: "0.75rem", color: "var(--text-muted)", margin: "2px 0 0 2px", lineHeight: 1.35 }}>
                     {regBadge === "first-timer" && "For those joining our camps or events for the very first time."}
                     {regBadge === "camp-veteran" && "For seasoned campers who have attended past Fusion Camps."}
                     {regBadge === "supporter" && "For parents, sponsors, or friends actively supporting the youth."}
                   </p>
                 </div>
-              
-              {/* Create Password */}
-              <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
-                <input 
-                  type={showRegPwd ? "text" : "password"} 
-                  placeholder="Create Strong Password (min. 8 chars)" 
-                  value={regPassword}
-                  onChange={(e) => setRegPassword(e.target.value)}
-                  style={{ width: "100%", paddingTop: "12px", paddingBottom: "12px", paddingLeft: "15px", paddingRight: "45px", borderRadius: "8px", background: "rgba(0,0,0,0.5)", border: "1px solid rgba(255,255,255,0.2)", color: "white", outline: "none", fontFamily: "var(--font-outfit)", fontSize: "1rem" }}
-                />
-                <button 
-                  type="button"
-                  onClick={() => setShowRegPwd(!showRegPwd)}
-                  style={{ position: "absolute", right: "10px", background: "transparent", border: "none", cursor: "pointer", fontSize: "1.2rem", padding: "5px" }}
-                  title={showRegPwd ? "Hide password" : "Show password"}
-                >
-                  <PasswordEye show={showRegPwd} />
-                </button>
-              </div>
 
-              {/* Live Password Strength Criteria */}
-              {regPassword.length > 0 && (
-                <div style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))",
-                  gap: "6px",
-                  background: "rgba(0,0,0,0.35)",
-                  padding: "8px 12px",
-                  borderRadius: "8px",
-                  border: "1px solid rgba(255,255,255,0.08)",
-                  marginTop: "-4px"
-                }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.74rem", color: regPassValidation.criteria.hasMinLength ? "#00FF88" : "rgba(255,255,255,0.4)" }}>
-                    {regPassValidation.criteria.hasMinLength ? <CriteriaCheck /> : <CriteriaDot />}
-                    <span>8+ characters</span>
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.74rem", color: regPassValidation.criteria.hasUpper ? "#00FF88" : "rgba(255,255,255,0.4)" }}>
-                    {regPassValidation.criteria.hasUpper ? <CriteriaCheck /> : <CriteriaDot />}
-                    <span>Big letter (A-Z)</span>
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.74rem", color: regPassValidation.criteria.hasLower ? "#00FF88" : "rgba(255,255,255,0.4)" }}>
-                    {regPassValidation.criteria.hasLower ? <CriteriaCheck /> : <CriteriaDot />}
-                    <span>Small letter (a-z)</span>
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.74rem", color: regPassValidation.criteria.hasNumber ? "#00FF88" : "rgba(255,255,255,0.4)" }}>
-                    {regPassValidation.criteria.hasNumber ? <CriteriaCheck /> : <CriteriaDot />}
-                    <span>Number (0-9)</span>
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.74rem", color: regPassValidation.criteria.hasUniqueKey ? "#00FF88" : "rgba(255,255,255,0.4)" }}>
-                    {regPassValidation.criteria.hasUniqueKey ? <CriteriaCheck /> : <CriteriaDot />}
-                    <span>Unique key (_, -, @, #)</span>
+                {/* Create Password */}
+                <div className="auth-field">
+                  <label htmlFor="reg-password" className="auth-label">
+                    Create Strong Password
+                  </label>
+                  <div className="auth-input-wrap">
+                    <input
+                      id="reg-password"
+                      type={showRegPwd ? "text" : "password"}
+                      autoComplete="new-password"
+                      placeholder="Minimum 8 characters"
+                      value={regPassword}
+                      onChange={(e) => setRegPassword(e.target.value)}
+                      className="auth-input auth-input-pwd"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowRegPwd(!showRegPwd)}
+                      className="auth-eye-btn"
+                      aria-label={showRegPwd ? "Hide password" : "Show password"}
+                      title={showRegPwd ? "Hide password" : "Show password"}
+                    >
+                      <PasswordEye show={showRegPwd} />
+                    </button>
                   </div>
                 </div>
-              )}
 
-              {/* Confirm Password */}
-              <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
-                <input 
-                  type={showRegConfirmPwd ? "text" : "password"} 
-                  placeholder="Confirm Password" 
-                  value={regConfirmPassword}
-                  onChange={(e) => setRegConfirmPassword(e.target.value)}
-                  style={{ 
-                    width: "100%", 
-                    paddingTop: "12px", 
-                    paddingBottom: "12px", 
-                    paddingLeft: "15px", 
-                    paddingRight: "45px", 
-                    borderRadius: "8px", 
-                    background: "rgba(0,0,0,0.5)", 
-                    border: regConfirmPassword && regPassword !== regConfirmPassword 
-                      ? "1px solid #FF4D4D" 
-                      : regConfirmPassword && regPassword === regConfirmPassword 
-                        ? "1px solid #00FF88" 
-                        : "1px solid rgba(255,255,255,0.2)", 
-                    color: "white", 
-                    outline: "none", 
-                    fontFamily: "var(--font-outfit)", 
-                    fontSize: "1rem" 
-                  }}
-                />
-                <button 
-                  type="button"
-                  onClick={() => setShowRegConfirmPwd(!showRegConfirmPwd)}
-                  style={{ position: "absolute", right: "10px", background: "transparent", border: "none", cursor: "pointer", fontSize: "1.2rem", padding: "5px" }}
-                  title={showRegConfirmPwd ? "Hide password" : "Show password"}
-                >
-                  <PasswordEye show={showRegConfirmPwd} />
-                </button>
-              </div>
+                {/* Live Password Strength Criteria */}
+                {regPassword.length > 0 && (
+                  <div className="auth-pwd-criteria">
+                    <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.74rem", color: regPassValidation.criteria.hasMinLength ? "#16a34a" : "var(--text-muted)" }}>
+                      {regPassValidation.criteria.hasMinLength ? <CriteriaCheck /> : <CriteriaDot />}
+                      <span>8+ characters</span>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.74rem", color: regPassValidation.criteria.hasUpper ? "#16a34a" : "var(--text-muted)" }}>
+                      {regPassValidation.criteria.hasUpper ? <CriteriaCheck /> : <CriteriaDot />}
+                      <span>Big letter (A-Z)</span>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.74rem", color: regPassValidation.criteria.hasLower ? "#16a34a" : "var(--text-muted)" }}>
+                      {regPassValidation.criteria.hasLower ? <CriteriaCheck /> : <CriteriaDot />}
+                      <span>Small letter (a-z)</span>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.74rem", color: regPassValidation.criteria.hasNumber ? "#16a34a" : "var(--text-muted)" }}>
+                      {regPassValidation.criteria.hasNumber ? <CriteriaCheck /> : <CriteriaDot />}
+                      <span>Number (0-9)</span>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.74rem", color: regPassValidation.criteria.hasUniqueKey ? "#16a34a" : "var(--text-muted)" }}>
+                      {regPassValidation.criteria.hasUniqueKey ? <CriteriaCheck /> : <CriteriaDot />}
+                      <span>Symbol (_, -, @, #)</span>
+                    </div>
+                  </div>
+                )}
 
-              {regConfirmPassword && regPassword !== regConfirmPassword && (
-                <p style={{ color: "#FF6B6B", fontSize: "0.75rem", margin: "-8px 0 0 5px", fontFamily: "var(--font-outfit)" }}>
-                  Passwords do not match
-                </p>
-              )}
+                {/* Confirm Password */}
+                <div className="auth-field">
+                  <label htmlFor="reg-confirm-password" className="auth-label">
+                    Confirm Password
+                  </label>
+                  <div className="auth-input-wrap">
+                    <input
+                      id="reg-confirm-password"
+                      type={showRegConfirmPwd ? "text" : "password"}
+                      autoComplete="new-password"
+                      placeholder="Re-enter your password"
+                      value={regConfirmPassword}
+                      onChange={(e) => setRegConfirmPassword(e.target.value)}
+                      className="auth-input auth-input-pwd"
+                      style={{
+                        borderColor:
+                          regConfirmPassword && regPassword !== regConfirmPassword
+                            ? "#ef4444"
+                            : regConfirmPassword && regPassword === regConfirmPassword
+                              ? "#16a34a"
+                              : undefined,
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowRegConfirmPwd(!showRegConfirmPwd)}
+                      className="auth-eye-btn"
+                      aria-label={showRegConfirmPwd ? "Hide confirm password" : "Show confirm password"}
+                      title={showRegConfirmPwd ? "Hide password" : "Show password"}
+                    >
+                      <PasswordEye show={showRegConfirmPwd} />
+                    </button>
+                  </div>
+                  {regConfirmPassword && regPassword !== regConfirmPassword && (
+                    <span style={{ color: "#ef4444", fontSize: "0.75rem", fontFamily: "var(--font-outfit)" }}>
+                      Passwords do not match
+                    </span>
+                  )}
+                </div>
 
-              {/* Terms of Service & Community Guidelines Checkbox */}
-              <div style={{ display: "flex", alignItems: "flex-start", gap: "10px", marginTop: "6px" }}>
-                <input 
-                  type="checkbox"
-                  id="agree-terms"
-                  checked={agreeToTerms}
-                  onChange={(e) => {
-                    const isChecked = e.target.checked;
-                    setAgreeToTerms(isChecked);
-                    if (isChecked) {
-                      setShowGuidelinesModal(true);
-                    }
-                  }}
-                  style={{ width: "18px", height: "18px", marginTop: "2px", cursor: "pointer", accentColor: "var(--neon-yellow)" }}
-                />
-                <label htmlFor="agree-terms" style={{ fontSize: "0.82rem", color: "var(--text-muted)", fontFamily: "var(--font-outfit)", cursor: "pointer", lineHeight: "1.4" }}>
-                  I agree to the{" "}
-                  <span 
-                    onClick={(e) => {
-                      e.preventDefault();
-                      setShowGuidelinesModal(true);
+                {/* Terms of Service & Heartist Community Guidelines */}
+                <div className="auth-terms-box">
+                  <input
+                    type="checkbox"
+                    id="agree-terms"
+                    checked={agreeToTerms}
+                    onChange={(e) => {
+                      const isChecked = e.target.checked;
+                      setAgreeToTerms(isChecked);
+                      if (isChecked) {
+                        setShowGuidelinesModal(true);
+                      }
                     }}
-                    style={{ color: "var(--neon-yellow)", textDecoration: "underline", cursor: "pointer", fontWeight: "bold" }}
+                    style={{ width: "17px", height: "17px", marginTop: "2px", cursor: "pointer", accentColor: "var(--neon-yellow)", flexShrink: 0 }}
+                  />
+                  <label htmlFor="agree-terms" style={{ fontSize: "0.8rem", color: "var(--text-muted)", fontFamily: "var(--font-outfit)", cursor: "pointer", lineHeight: 1.45 }}>
+                    I agree to the{" "}
+                    <button
+                      type="button"
+                      className="auth-link-btn"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setShowGuidelinesModal(true);
+                      }}
+                      style={{ fontSize: "0.8rem", textDecoration: "underline", display: "inline" }}
+                    >
+                      Terms of Service &amp; Heartist Community Guidelines
+                    </button>
+                  </label>
+                </div>
+
+                {/* Step 2 Back & Submit Controls */}
+                <div style={{ display: "flex", gap: "10px", marginTop: "4px" }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRegisterStep(1);
+                      setError("");
+                    }}
+                    className="auth-btn-secondary"
+                    style={{ flexShrink: 0 }}
                   >
-                    Terms of Service & Heartist Community Guidelines
-                  </span>
-                </label>
-              </div>
-
-              <button 
-                type="submit"
-                disabled={isRegisterDisabled}
-                className={isRegisterDisabled ? "" : "glow-text-yellow"}
-                title={
-                  isRegistering
-                    ? "Creating your account..."
-                    : isRegisterFormIncomplete
-                      ? "Paki-fill up ang lahat ng impormasyon para makapag-sign up."
-                      : isAgeProhibited
-                        ? "Ang registration ay para lamang sa edad 6 pataas (Ages 6+)."
-                        : !regPassValidation.isValid
-                          ? regPassValidation.errorMessage
-                          : regPassword !== regConfirmPassword
-                            ? "Hindi magkatugma ang password at confirm password."
-                            : !agreeToTerms
-                              ? "Paki-check at tanggapin ang Terms of Service & Community Guidelines bago mag-sign up."
-                              : "Sign Up & Enter"
-                }
-                style={{ 
-                  marginTop: "10px", 
-                  padding: "15px", 
-                  background: isRegisterDisabled ? "rgba(255,255,255,0.03)" : "rgba(255,234,0,0.12)", 
-                  color: isRegisterDisabled ? "rgba(255,255,255,0.3)" : "var(--neon-yellow)", 
-                  border: isRegisterDisabled ? "1px solid rgba(255,255,255,0.15)" : "1px solid var(--neon-yellow)", 
-                  borderRadius: "8px", 
-                  fontFamily: "var(--font-outfit)", 
-                  fontWeight: "bold", 
-                  fontSize: "1.1rem", 
-                  cursor: isRegisterDisabled ? "not-allowed" : "pointer", 
-                  opacity: isRegisterDisabled ? 0.45 : 1,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "10px",
-                  transition: "all 0.3s",
-                  boxShadow: isRegisterDisabled ? "none" : "0 0 15px rgba(255, 234, 0, 0.25)"
-                }}
-              >
-                {isRegistering && <span className="heartist-spinner" />}
-                {isRegistering ? "Creating Account..." : "Sign Up & Enter"}
-              </button>
-
-              <p style={{ textAlign: "center", color: "var(--text-muted)", fontSize: "0.85rem", marginTop: "5px", fontFamily: "var(--font-outfit)" }}>
-                Already have an account?{" "}
-                <span 
-                  onClick={() => { setActiveTab("login"); setError(""); setMessage(""); }}
-                  style={{ color: "var(--neon-yellow)", cursor: "pointer", fontWeight: "bold", textDecoration: "underline" }}
-                >
-                  Log In
-                </span>
-              </p>
-            </form>
-          )}
-        </div>
+                    Back
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isRegisterDisabled}
+                    className="auth-btn-primary"
+                    style={{ flex: 1 }}
+                    title={
+                      isRegistering
+                        ? "Creating your account..."
+                        : isRegisterFormIncomplete
+                          ? "Please fill in all required fields."
+                          : isAgeProhibited
+                            ? "Registration is restricted to ages 6 and above."
+                            : !regPassValidation.isValid
+                              ? regPassValidation.errorMessage
+                              : regPassword !== regConfirmPassword
+                                ? "Passwords do not match."
+                                : !agreeToTerms
+                                  ? "Please agree to the Terms of Service & Community Guidelines."
+                                  : "Create Account"
+                    }
+                  >
+                    {isRegistering && <span className="heartist-spinner" style={{ borderColor: "rgba(0,0,0,0.2)", borderTopColor: "#111" }} />}
+                    {isRegistering ? "Creating Account..." : "Create Account"}
+                  </button>
+                </div>
+              </>
+            )}
+          </form>
+        )}
       </div>
 
-      {/* Heartist Community Guidelines & Code of Honor Modal */}
+      {/* Upgraded Heartist Code of Honor (Terms & Conditions) Modal with Sticky Header & Footer */}
       {showGuidelinesModal && (
-        <div 
-          style={{
-            position: "fixed",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: "rgba(0, 0, 0, 0.85)",
-            backdropFilter: "blur(8px)",
-            zIndex: 9999,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: "20px"
-          }}
+        <div
+          className="auth-modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="code-of-honor-title"
           onClick={() => setShowGuidelinesModal(false)}
         >
-          <div 
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              backgroundColor: "rgba(18, 18, 20, 0.98)",
-              border: "1px solid var(--neon-yellow)",
-              borderRadius: "16px",
-              padding: "28px 24px",
-              maxWidth: "540px",
-              width: "100%",
-              maxHeight: "85vh",
-              overflowY: "auto",
-              boxShadow: "0 0 35px rgba(255, 234, 0, 0.25)",
-              display: "flex",
-              flexDirection: "column",
-              gap: "16px",
-              color: "#fff",
-              fontFamily: "var(--font-outfit)",
-              position: "relative"
-            }}
-          >
-            {/* Header */}
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-              <div>
-                <h2 style={{ fontSize: "1.4rem", fontWeight: "bold", color: "var(--neon-yellow)", margin: "0 0 4px 0" }}>
-                  Heartist Code of Honor
-                </h2>
-                <p style={{ fontSize: "0.85rem", color: "var(--text-muted)", margin: 0 }}>
-                  Community Guidelines & Terms of Service
-                </p>
+          <div className="auth-modal-sheet" onClick={(e) => e.stopPropagation()}>
+            {/* Sticky Modal Header */}
+            <div className="auth-modal-header">
+              <div className="auth-modal-title-group">
+                <span className="auth-modal-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                    <path d="m9 12 2 2 4-4" />
+                  </svg>
+                </span>
+                <div>
+                  <h2 id="code-of-honor-title" style={{ fontSize: "1.12rem", fontWeight: 800, color: "var(--text-main)", margin: 0 }}>
+                    Heartist Code of Honor
+                  </h2>
+                  <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", margin: "2px 0 0" }}>
+                    Community Guidelines &amp; Terms of Service
+                  </p>
+                </div>
               </div>
-              <button 
-                type="button" 
+              <button
+                type="button"
+                className="auth-modal-close"
                 onClick={() => setShowGuidelinesModal(false)}
-                style={{
-                  background: "transparent",
-                  border: "none",
-                  color: "var(--text-muted)",
-                  cursor: "pointer",
-                  padding: "4px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center"
-                }}
+                aria-label="Close Terms and Conditions"
                 title="Close"
               >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="18" y1="6" x2="6" y2="18"></line>
-                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
                 </svg>
               </button>
             </div>
 
-            {/* Intro */}
-            <div style={{ background: "rgba(255, 234, 0, 0.05)", borderLeft: "3px solid var(--neon-yellow)", padding: "10px 14px", borderRadius: "0 8px 8px 0" }}>
-              <p style={{ fontSize: "0.88rem", margin: 0, color: "var(--neon-white)", lineHeight: "1.5" }}>
+            {/* Scrollable Code of Honor Body */}
+            <div className="auth-modal-body custom-scrollbar">
+              <div className="auth-modal-intro">
                 Welcome to <strong>Heartist</strong>! This portal was created to nurture our faith, inspire creative expression, and foster unity as followers of Christ.
-              </p>
+              </div>
+
+              <div className="auth-rule-card">
+                <span className="auth-rule-num">01</span>
+                <div>
+                  <h4 className="auth-rule-title">Christ-Centered &amp; Safe Space</h4>
+                  <p className="auth-rule-desc">
+                    Keep every interaction respectful, humble, and uplifting. Any form of bullying, harassment, defamation, foul language, or inappropriate conduct is strictly prohibited.
+                  </p>
+                </div>
+              </div>
+
+              <div className="auth-rule-card">
+                <span className="auth-rule-num">02</span>
+                <div>
+                  <h4 className="auth-rule-title">Authentic &amp; God-Honoring Creativity</h4>
+                  <p className="auth-rule-desc">
+                    Share your artwork, devotions, and reflections with sincerity and honor to God. Respect the creative work of others, and refrain from posting inappropriate content or material that is not your own without permission.
+                  </p>
+                </div>
+              </div>
+
+              <div className="auth-rule-card">
+                <span className="auth-rule-num">03</span>
+                <div>
+                  <h4 className="auth-rule-title">Peace, Prayer &amp; Fellowship</h4>
+                  <p className="auth-rule-desc">
+                    The prayer wall and community spaces exist to encourage, support, and lift one another up in prayer. Keep all discussions peaceful, gracious, and uplifting.
+                  </p>
+                </div>
+              </div>
+
+              <div className="auth-rule-card">
+                <span className="auth-rule-num">04</span>
+                <div>
+                  <h4 className="auth-rule-title">Privacy &amp; Account Responsibility</h4>
+                  <p className="auth-rule-desc">
+                    Safeguard your password and personal information. Respect the privacy and confidentiality of your fellow camp attendees, including their personal stories and prayer requests.
+                  </p>
+                </div>
+              </div>
+
+              <div className="auth-rule-card">
+                <span className="auth-rule-num">05</span>
+                <div>
+                  <h4 className="auth-rule-title">Age Eligibility (Ages 6 and Above)</h4>
+                  <p className="auth-rule-desc">
+                    Heartist Portal is exclusively intended for participants aged 6 years old and above. Children aged 0 to 5 years old are strictly prohibited from creating or holding an independent account to uphold community safety and privacy protection.
+                  </p>
+                </div>
+              </div>
             </div>
 
-            {/* Sections */}
-            <div style={{ display: "flex", flexDirection: "column", gap: "14px", fontSize: "0.88rem", lineHeight: "1.6", color: "#ddd" }}>
-              <div>
-                <h4 style={{ color: "var(--canary-yellow)", margin: "0 0 4px 0", fontSize: "0.95rem" }}>
-                  01. Christ-Centered & Safe Space
-                </h4>
-                <p style={{ margin: 0, color: "var(--text-muted)" }}>
-                  Keep every interaction respectful, humble, and uplifting. Any form of bullying, harassment, defamation, foul language, or inappropriate conduct is strictly prohibited.
-                </p>
-              </div>
-
-              <div>
-                <h4 style={{ color: "var(--canary-yellow)", margin: "0 0 4px 0", fontSize: "0.95rem" }}>
-                  02. Authentic & God-Honoring Creativity
-                </h4>
-                <p style={{ margin: 0, color: "var(--text-muted)" }}>
-                  Share your artwork, devotions, and reflections with sincerity and honor to God. Respect the creative work of others, and refrain from posting inappropriate content or material that is not your own without permission.
-                </p>
-              </div>
-
-              <div>
-                <h4 style={{ color: "var(--canary-yellow)", margin: "0 0 4px 0", fontSize: "0.95rem" }}>
-                  03. Peace, Prayer & Fellowship
-                </h4>
-                <p style={{ margin: 0, color: "var(--text-muted)" }}>
-                  The prayer wall and community spaces exist to encourage, support, and lift one another up in prayer. Keep all discussions peaceful, gracious, and uplifting.
-                </p>
-              </div>
-
-              <div>
-                <h4 style={{ color: "var(--canary-yellow)", margin: "0 0 4px 0", fontSize: "0.95rem" }}>
-                  04. Privacy & Account Responsibility
-                </h4>
-                <p style={{ margin: 0, color: "var(--text-muted)" }}>
-                  Safeguard your password and personal information. Respect the privacy and confidentiality of your fellow camp attendees, including their personal stories and prayer requests.
-                </p>
-              </div>
-
-              <div>
-                <h4 style={{ color: "var(--canary-yellow)", margin: "0 0 4px 0", fontSize: "0.95rem" }}>
-                  05. Age Eligibility (Ages 6 and Above)
-                </h4>
-                <p style={{ margin: 0, color: "var(--text-muted)" }}>
-                  Heartist Portal is exclusively intended for participants aged 6 years old and above. Children aged 0 to 5 years old are strictly prohibited from creating or holding an independent account to uphold community safety and privacy protection.
-                </p>
-              </div>
-            </div>
-
-            {/* Action Buttons */}
-            <div style={{ display: "flex", gap: "10px", marginTop: "10px" }}>
+            {/* Sticky Modal Footer */}
+            <div className="auth-modal-footer">
+              <button
+                type="button"
+                onClick={() => setShowGuidelinesModal(false)}
+                className="auth-btn-secondary"
+              >
+                Close
+              </button>
               <button
                 type="button"
                 onClick={() => {
                   setAgreeToTerms(true);
                   setShowGuidelinesModal(false);
                 }}
-                className="glow-text-yellow"
-                style={{
-                  flex: 1,
-                  padding: "12px",
-                  background: "var(--neon-yellow)",
-                  color: "#000",
-                  border: "none",
-                  borderRadius: "8px",
-                  fontFamily: "var(--font-outfit)",
-                  fontWeight: "bold",
-                  fontSize: "0.95rem",
-                  cursor: "pointer",
-                  transition: "opacity 0.2s"
-                }}
+                className="auth-btn-primary"
+                style={{ flex: 1 }}
               >
-                I Agree & Accept
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowGuidelinesModal(false)}
-                style={{
-                  padding: "12px 18px",
-                  background: "transparent",
-                  color: "var(--text-muted)",
-                  border: "1px solid rgba(255,255,255,0.2)",
-                  borderRadius: "8px",
-                  fontFamily: "var(--font-outfit)",
-                  fontSize: "0.95rem",
-                  cursor: "pointer"
-                }}
-              >
-                Close
+                I Agree &amp; Accept
               </button>
             </div>
           </div>
@@ -2520,34 +2250,18 @@ export default function LoginPage() {
                   </p>
                 </div>
 
-                {/* 6-Digit OTP input */}
+                {/* 6-Digit OTP input using familiar 6 individual boxes */}
                 <div>
-                  <label style={{ fontSize: "0.82rem", color: "var(--text-muted)", display: "block", marginBottom: "6px" }}>
+                  <label style={{ fontSize: "0.82rem", color: "var(--text-muted)", display: "block", marginBottom: "8px" }}>
                     Enter 6-Digit OTP Code
                   </label>
-                  <input 
-                    type="text" 
-                    inputMode="numeric"
-                    placeholder="000000" 
-                    maxLength={6}
+                  <OtpCodeInput
                     value={forgotCode}
-                    onChange={(e) => setForgotCode(e.target.value.replace(/\D/g, ""))}
-                    required
-                    style={{ 
-                      width: "100%", 
-                      padding: "12px 14px", 
-                      textAlign: "center", 
-                      letterSpacing: "10px", 
-                      fontFamily: "monospace, var(--font-outfit)", 
-                      fontWeight: "bold", 
-                      borderRadius: "8px", 
-                      background: "rgba(0,0,0,0.5)", 
-                      border: forgotCode.length === 6 ? "1px solid var(--neon-yellow)" : "1px solid rgba(255,255,255,0.25)", 
-                      color: "var(--neon-yellow)", 
-                      outline: "none", 
-                      fontSize: "1.6rem",
-                      boxShadow: forgotCode.length === 6 ? "0 0 15px rgba(255, 234, 0, 0.2)" : "none"
-                    }}
+                    onChange={setForgotCode}
+                    disabled={forgotCodeExpiry === 0 || isForgotLoading}
+                    isExpired={forgotCodeExpiry === 0}
+                    autoFocus
+                    ariaLabel="Password reset 6-digit OTP code"
                   />
                 </div>
 
@@ -3062,35 +2776,18 @@ export default function LoginPage() {
                   </p>
                 </div>
 
-                {/* 6-Digit OTP input */}
+                {/* 6-Digit OTP input using familiar 6 individual boxes */}
                 <div>
-                  <label style={{ fontSize: "0.82rem", color: "var(--text-muted)", display: "block", marginBottom: "6px" }}>
+                  <label style={{ fontSize: "0.82rem", color: "var(--text-muted)", display: "block", marginBottom: "8px" }}>
                     Enter 6-Digit OTP Code
                   </label>
-                  <input 
-                    type="text" 
-                    inputMode="numeric"
-                    placeholder="000000" 
-                    maxLength={6}
+                  <OtpCodeInput
                     value={changeEmailCode}
-                    onChange={(e) => setChangeEmailCode(e.target.value.replace(/\D/g, ""))}
-                    required
+                    onChange={setChangeEmailCode}
+                    disabled={changeEmailCodeExpiry === 0 || isChangeEmailLoading}
+                    isExpired={changeEmailCodeExpiry === 0}
                     autoFocus
-                    style={{ 
-                      width: "100%", 
-                      padding: "12px 14px", 
-                      textAlign: "center", 
-                      letterSpacing: "10px", 
-                      fontFamily: "monospace, var(--font-outfit)", 
-                      fontWeight: "bold", 
-                      borderRadius: "8px", 
-                      background: "rgba(0,0,0,0.5)", 
-                      border: changeEmailCode.length === 6 ? "1px solid var(--neon-yellow)" : "1px solid rgba(255,255,255,0.25)", 
-                      color: "var(--neon-yellow)", 
-                      outline: "none", 
-                      fontSize: "1.6rem",
-                      boxShadow: changeEmailCode.length === 6 ? "0 0 15px rgba(255, 234, 0, 0.2)" : "none"
-                    }}
+                    ariaLabel="Change email 6-digit OTP code"
                   />
                 </div>
 
