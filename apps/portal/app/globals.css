@@ -4856,13 +4856,26 @@ html[data-theme="light"] .exhibit-dot-btn[data-active="true"] {
   background: #d97706;
 }
 
+/* Canvas Vector Heart Icon Spring Pop & Glow (Dark & Light Calibrated) */
+.canvas-heart-filled {
+  animation: igHeartSpring 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  filter: drop-shadow(0 0 6px rgba(255, 234, 0, 0.65));
+}
+
+html[data-theme="light"] .canvas-heart-filled {
+  fill: #eab308;
+  stroke: #ca8a04;
+  filter: drop-shadow(0 0 4px rgba(234, 179, 8, 0.45));
+}
+
 @media (prefers-reduced-motion: reduce) {
   .home-anim-in,
   .home-live-dot,
   .ig-heart-svg-pop,
   .ig-heart-ring,
   .ig-mini-heart,
-  .home-spin-once {
+  .home-spin-once,
+  .canvas-heart-filled {
     animation: none !important;
   }
 }

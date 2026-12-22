@@ -27,6 +27,89 @@ import { getCurrentUser } from "@/lib/authHelper";
 import Link from "next/link";
 import HeartistLogo from "@/components/HeartistLogo";
 import BadgeIcon from "@/components/BadgeIcon";
+import { playHeartBurst, playHeartUndo, playTap } from "@/lib/uiSound";
+
+/**
+ * Clean vector heart icon for Canvas posts, comments, replies, and reactions modal.
+ * Renders crisp outline when unliked and glowing Heartist Yellow solid fill with spring pop when liked.
+ */
+const CanvasHeartIcon = ({
+  filled,
+  size = 18,
+}: {
+  filled: boolean;
+  size?: number;
+}) => (
+  <svg
+    key={filled ? "liked" : "unliked"}
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill={filled ? "var(--neon-yellow)" : "none"}
+    stroke={filled ? "var(--neon-yellow)" : "currentColor"}
+    strokeWidth="2.2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={filled ? "canvas-heart-filled" : "canvas-heart-outline"}
+    style={{ display: "block", flexShrink: 0 }}
+    aria-hidden="true"
+  >
+    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+  </svg>
+);
+
+/**
+ * Clean vector speech-bubble icon matching the Canvas heart icon stroke weight.
+ */
+const CanvasCommentIcon = ({ size = 18 }: { size?: number }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    style={{ display: "block", flexShrink: 0 }}
+    aria-hidden="true"
+  >
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+  </svg>
+);
+
+/**
+ * Clean vector praying-hands icon for Prayer Request posts shared in Canvas.
+ */
+const CanvasPrayIcon = ({
+  filled,
+  size = 18,
+}: {
+  filled: boolean;
+  size?: number;
+}) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={filled ? "var(--neon-yellow)" : "currentColor"}
+    strokeWidth="2.1"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={filled ? "canvas-heart-filled" : ""}
+    style={{ display: "block", flexShrink: 0 }}
+    aria-hidden="true"
+  >
+    <path
+      d="M7 21l2-4c0-1.5-.5-3-1-5-.3-1 .2-2.2 1.2-2.8l1.8-1.2l1.8 1.2c1 .6 1.5 1.8 1.2 2.8-.5 2-1 3.5-1 5l2 4"
+      fill={filled ? "rgba(255, 234, 0, 0.25)" : "none"}
+    />
+    <line x1="12" y1="1" x2="12" y2="6" strokeWidth="2.4" />
+    <line x1="9.5" y1="3" x2="14.5" y2="3" strokeWidth="2.4" />
+    <path d="M6 21h12" />
+  </svg>
+);
 
 const LiveTimer = ({
   expiry,
@@ -4134,30 +4217,36 @@ return (
                                   <span
                                     onClick={(e) => {
                                       e.stopPropagation();
+                                      if (checkLiked(post)) {
+                                        playHeartUndo();
+                                      } else {
+                                        playHeartBurst();
+                                      }
                                       toggleLike(post.id);
                                     }}
                                     onMouseOver={(e) =>
-                                      (e.currentTarget.style.opacity = "0.7")
+                                      (e.currentTarget.style.opacity = "0.75")
                                     }
                                     onMouseOut={(e) =>
                                       (e.currentTarget.style.opacity = "1")
                                     }
                                     style={{
                                       cursor: "pointer",
-                                      fontSize: "1.2rem",
-                                      filter: "none",
-                                      transform: checkLiked(post)
-                                        ? "scale(1.1)"
-                                        : "scale(1)",
+                                      display: "inline-flex",
+                                      alignItems: "center",
+                                      justifyContent: "center",
+                                      color: checkLiked(post)
+                                        ? "var(--neon-yellow)"
+                                        : "var(--neon-white)",
                                       transition:
-                                        "transform 0.3s, opacity 0.2s",
+                                        "transform 0.25s ease, opacity 0.2s ease, color 0.2s ease",
                                     }}
                                   >
-                                    {post.category === "Prayer Request"
-                                      ? "🙏"
-                                      : checkLiked(post)
-                                        ? "💛"
-                                        : "🤍"}
+                                    {post.category === "Prayer Request" ? (
+                                      <CanvasPrayIcon filled={checkLiked(post)} size={18} />
+                                    ) : (
+                                      <CanvasHeartIcon filled={checkLiked(post)} size={18} />
+                                    )}
                                   </span>
                                   <span
                                     onClick={(e) => {
@@ -4188,6 +4277,7 @@ return (
                                 {!post.disableComments && !post.commentsDisabled && post.category !== "Prayer Request" && (
                                   <button
                                     onClick={() => {
+                                      playTap();
                                       setOpenCommentId(post.id);
                                     }}
                                     style={{
@@ -4207,7 +4297,7 @@ return (
                                     onMouseOver={(e) => {
                                       e.currentTarget.style.background =
                                         "rgba(255, 255, 255, 0.1)";
-                                      e.currentTarget.style.color = "white";
+                                      e.currentTarget.style.color = "var(--neon-yellow)";
                                     }}
                                     onMouseOut={(e) => {
                                       e.currentTarget.style.background =
@@ -4216,7 +4306,7 @@ return (
                                         "var(--text-muted)";
                                     }}
                                   >
-                                    <span style={{ fontSize: "1.2rem" }}>💬</span>
+                                    <CanvasCommentIcon size={17} />
                                     <span>
                                       {(post.comments?.length || 0) +
                                         (post.comments?.reduce(
@@ -4498,9 +4588,13 @@ return (
                   margin: 0,
                   color: "var(--neon-white)",
                   fontFamily: "var(--font-outfit)",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
                 }}
               >
-                💛 Reactions
+                <CanvasHeartIcon filled size={18} />
+                <span>Reactions</span>
               </h3>
               <button
                 onClick={() => setReactionModalUsers(null)}
@@ -4691,12 +4785,15 @@ return (
                     color: "var(--neon-white)",
                     display: "flex",
                     alignItems: "center",
-                    gap: "8px",
+                    gap: "10px",
                     fontFamily: "var(--font-outfit)",
                     fontSize: "1.5rem",
                   }}
                 >
-                  <span style={{ fontSize: "1.2rem" }}>💬</span> Comments
+                  <span style={{ color: "var(--neon-yellow)", display: "inline-flex" }}>
+                    <CanvasCommentIcon size={22} />
+                  </span>
+                  <span>Comments</span>
                 </h3>
                 <button
                   onClick={handleCloseCommentModal}
@@ -5149,17 +5246,27 @@ return (
                                 }}
                               >
                                 <span
-                                  onClick={() =>
-                                    handleCommentLike(modalPost.id, comment.id)
-                                  }
+                                  onClick={() => {
+                                    if (checkCommentLiked(comment)) {
+                                      playHeartUndo();
+                                    } else {
+                                      playHeartBurst();
+                                    }
+                                    handleCommentLike(modalPost.id, comment.id);
+                                  }}
                                   style={{
                                     cursor: "pointer",
-                                    fontSize: "1.1rem",
-                                    transition: "transform 0.2s ease",
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    color: checkCommentLiked(comment)
+                                      ? "var(--neon-yellow)"
+                                      : "var(--neon-white)",
+                                    transition: "transform 0.2s ease, color 0.2s ease",
                                   }}
                                   onMouseDown={(e) =>
                                     (e.currentTarget.style.transform =
-                                      "scale(0.8)")
+                                      "scale(0.85)")
                                   }
                                   onMouseUp={(e) =>
                                     (e.currentTarget.style.transform =
@@ -5170,7 +5277,10 @@ return (
                                       "scale(1)")
                                   }
                                 >
-                                  {checkCommentLiked(comment) ? "💛" : "🤍"}
+                                  <CanvasHeartIcon
+                                    filled={checkCommentLiked(comment)}
+                                    size={16}
+                                  />
                                 </span>
                                 <span
                                   onClick={(e) => {
@@ -5736,22 +5846,32 @@ return (
                                                   }}
                                                 >
                                                   <span
-                                                    onClick={() =>
+                                                    onClick={() => {
+                                                      if (checkReplyLiked(reply)) {
+                                                        playHeartUndo();
+                                                      } else {
+                                                        playHeartBurst();
+                                                      }
                                                       handleReplyLike(
                                                         modalPost.id,
                                                         comment.id,
                                                         reply.id,
-                                                      )
-                                                    }
+                                                      );
+                                                    }}
                                                     style={{
                                                       cursor: "pointer",
-                                                      fontSize: "1.1rem",
+                                                      display: "inline-flex",
+                                                      alignItems: "center",
+                                                      justifyContent: "center",
+                                                      color: checkReplyLiked(reply)
+                                                        ? "var(--neon-yellow)"
+                                                        : "var(--neon-white)",
                                                       transition:
-                                                        "transform 0.2s ease",
+                                                        "transform 0.2s ease, color 0.2s ease",
                                                     }}
                                                     onMouseDown={(e) =>
                                                       (e.currentTarget.style.transform =
-                                                        "scale(0.8)")
+                                                        "scale(0.85)")
                                                     }
                                                     onMouseUp={(e) =>
                                                       (e.currentTarget.style.transform =
@@ -5762,9 +5882,10 @@ return (
                                                         "scale(1)")
                                                     }
                                                   >
-                                                    {checkReplyLiked(reply)
-                                                      ? "💛"
-                                                      : "🤍"}
+                                                    <CanvasHeartIcon
+                                                      filled={checkReplyLiked(reply)}
+                                                      size={15}
+                                                    />
                                                   </span>
                                                   <span
                                                     onClick={(e) => {
