@@ -20,7 +20,6 @@ import GlobalBottomNav from "@/components/GlobalBottomNav";
 import { fetchAnnouncements, fetchSystemSetting, saveSystemSetting } from "@/lib/fusionSync";
 import { fetchUserDevotions } from "@/lib/devotionSync";
 import { DevotionStreakData, fetchUserStreak, getLocalDateString } from "@/lib/devotionStreakSync";
-import { formatCapitalizedName } from "@/utils/formatName";
 import { formatTimeAgo } from "@/lib/timeAgo";
 import {
   DailyDevotionData,
@@ -35,8 +34,6 @@ import {
   GreetingStreakBanner,
   IgHeartButton,
   HeartCheckWidget,
-  LiveMinistryPulse,
-  LatestCanvasPostPreview,
 } from "@/components/MainInteractiveWidgets";
 import { playTap, playChime, playPulseSwitch } from "@/lib/uiSound";
 
@@ -63,14 +60,11 @@ export default function Home() {
   const [expandedAnnIds, setExpandedAnnIds] = useState<(string | number)[]>([]);
   const [isHomeLoading, setIsHomeLoading] = useState(true);
 
-  // Interactive Home Widget States (Real Streak, Daily Amen, Live Pulse, Exhibit Cycler)
+  // Interactive Home Widget States (Real Streak, Daily Heart React, Live Answered Count, Exhibit Cycler)
   const [streakData, setStreakData] = useState<DevotionStreakData | null>(null);
   const [dailyAmenUsers, setDailyAmenUsers] = useState<string[]>([]);
   const [verseCopied, setVerseCopied] = useState(false);
   const [answeredPrayersCount, setAnsweredPrayersCount] = useState(0);
-  const [activePrayersCount, setActivePrayersCount] = useState(0);
-  const [latestCanvasPost, setLatestCanvasPost] = useState<LatestCanvasPostPreview | null>(null);
-  const [fusionDaysToGo, setFusionDaysToGo] = useState<number | null>(null);
   const [exhibitSlideIdx, setExhibitSlideIdx] = useState(0);
   const isAmenSyncingRef = useRef(false);
 
@@ -208,7 +202,6 @@ export default function Home() {
             const now = new Date();
             const diffTime = target.getTime() - now.getTime();
             const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-            setFusionDaysToGo(diffDays >= -5 ? diffDays : null);
             if (diffDays >= -5 && diffDays <= 7) {
               setFusionCountdownDays(diffDays);
             } else {
@@ -255,18 +248,12 @@ export default function Home() {
         setExhibitPhotos(photos);
       }
 
-      // Load live community telemetry in parallel: real devotion streak, daily Amens, prayers, and latest Canvas post
+      // Load live community telemetry in parallel: real devotion streak, daily heart reactions, and answered prayers
       try {
         const todayKey = getLocalDateString();
-        const [amenRemote, prayersRes, latestPostRes] = await Promise.all([
+        const [amenRemote, prayersRes] = await Promise.all([
           fetchSystemSetting(`dailyVerseAmens_${todayKey}`),
-          supabase.from("prayers").select("id, status").neq("status", "trashed"),
-          supabase
-            .from("posts")
-            .select("id, author_name, content, created_at, likes")
-            .neq("status", "trashed")
-            .order("created_at", { ascending: false })
-            .limit(1),
+          supabase.from("prayers").select("id, status").eq("status", "answered"),
         ]);
 
         if (Array.isArray(amenRemote)) {
@@ -276,24 +263,7 @@ export default function Home() {
         }
 
         if (prayersRes.data) {
-          const answered = prayersRes.data.filter((p: any) => p.status === "answered").length;
-          const active = prayersRes.data.filter((p: any) => p.status === "active").length;
-          setAnsweredPrayersCount(answered);
-          setActivePrayersCount(active);
-        }
-
-        if (latestPostRes.data && latestPostRes.data.length > 0) {
-          const topPost: any = latestPostRes.data[0];
-          const rawLikes = Array.isArray(topPost.likes) ? topPost.likes.length : 0;
-          setLatestCanvasPost({
-            id: topPost.id,
-            authorName: topPost.author_name ? formatCapitalizedName(topPost.author_name) : "Heartist Member",
-            content: topPost.content || "Shared a new post on Canvas.",
-            createdAt: topPost.created_at || "",
-            reactionsCount: rawLikes,
-          });
-        } else {
-          setLatestCanvasPost(null);
+          setAnsweredPrayersCount(prayersRes.data.length);
         }
 
         // Sync authentic Devotion Streak directly from /devotion storage
@@ -1009,17 +979,6 @@ export default function Home() {
 
       {/* 4. Interactive "How's Your Heart Today?" Spiritual Check-in Widget */}
       <HeartCheckWidget onRequireAuthNavigate={requireAuthNavigate} />
-
-      {/* 5. Interactive Live Ministry Pulse & Latest on Canvas Preview */}
-      <LiveMinistryPulse
-        fusionDaysRemaining={fusionDaysToGo}
-        activePrayersCount={activePrayersCount}
-        answeredPrayersCount={answeredPrayersCount}
-        exhibitCount={exhibitPhotos.length}
-        latestPost={latestCanvasPost}
-        isLoading={isHomeLoading}
-        onRequireAuthNavigate={requireAuthNavigate}
-      />
 
       {/* Compact Highlights Section (shows shimmer skeleton while exhibit photos load) */}
       {isHomeLoading ? (
