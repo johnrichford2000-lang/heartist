@@ -88,33 +88,35 @@ export default function Home() {
     : "";
   const hasUserAmenedToday = Boolean(memberAmenKey && dailyAmenUsers.includes(memberAmenKey));
 
-  // Idempotent daily verse Amen toggle backed by Supabase system_settings
-  const handleToggleDailyAmen = async () => {
+  // Idempotent daily verse Heart reaction handler (supports both tap toggle and long-press force-activate)
+  const handleDailyHeartReact = async (forceActivate = false) => {
     if (!localStorage.getItem("isHeartistLoggedIn") || !memberAmenKey) {
       window.location.href = "/login";
       return;
     }
+    const alreadyHearted = dailyAmenUsers.includes(memberAmenKey);
+    if (forceActivate && alreadyHearted) return;
     if (isAmenSyncingRef.current) return;
     isAmenSyncingRef.current = true;
 
     const todayKey = getLocalDateString();
     const settingId = `dailyVerseAmens_${todayKey}`;
-    const alreadyAmened = dailyAmenUsers.includes(memberAmenKey);
-    const optimisticUsers = alreadyAmened
-      ? dailyAmenUsers.filter((id) => id !== memberAmenKey)
-      : Array.from(new Set([...dailyAmenUsers, memberAmenKey]));
+    const shouldAdd = forceActivate ? true : !alreadyHearted;
+    const optimisticUsers = shouldAdd
+      ? Array.from(new Set([...dailyAmenUsers, memberAmenKey]))
+      : dailyAmenUsers.filter((id) => id !== memberAmenKey);
 
     setDailyAmenUsers(optimisticUsers);
     try {
       const latestRemote = await fetchSystemSetting(settingId);
       const baseList: string[] = Array.isArray(latestRemote) ? latestRemote : [];
-      const merged = alreadyAmened
-        ? baseList.filter((id) => id !== memberAmenKey)
-        : Array.from(new Set([...baseList, memberAmenKey]));
+      const merged = shouldAdd
+        ? Array.from(new Set([...baseList, memberAmenKey]))
+        : baseList.filter((id) => id !== memberAmenKey);
       setDailyAmenUsers(merged);
       await saveSystemSetting(settingId, merged);
     } catch (err) {
-      console.error("Failed to persist daily verse Amen:", err);
+      console.error("Failed to persist daily verse heart reaction:", err);
     } finally {
       isAmenSyncingRef.current = false;
     }
@@ -440,15 +442,15 @@ export default function Home() {
           <strong style={{ color: "var(--amber-yellow)" }}>Reflection:</strong> {dailyDevotion.reflection}
         </p>
 
-        {/* Interactive Toolbar: IG Heart Amen, Copy Verse, and Write Reflection */}
+        {/* Interactive Toolbar: Messenger Balloon Long-Press Heart React, Copy Verse, and Write Reflection */}
         <div className="home-devotion-actions">
           <div className="home-devotion-btn-group">
             <IgHeartButton
               active={hasUserAmenedToday}
-              label={hasUserAmenedToday ? "Amen'd" : "Amen"}
               count={dailyAmenUsers.length}
-              onToggle={handleToggleDailyAmen}
-              ariaLabel="Say Amen to today's daily devotion"
+              onToggle={() => handleDailyHeartReact(false)}
+              onActivate={() => handleDailyHeartReact(true)}
+              ariaLabel="Heart react to today's daily devotion (press and hold to inflate)"
             />
             <button
               type="button"
@@ -483,21 +485,7 @@ export default function Home() {
         </div>
       </div>
 
-      {/* 3. Interactive "How's Your Heart Today?" Spiritual Check-in Widget */}
-      <HeartCheckWidget onRequireAuthNavigate={requireAuthNavigate} />
-
-      {/* 4. Interactive Live Ministry Pulse & Latest on Canvas Preview */}
-      <LiveMinistryPulse
-        fusionDaysRemaining={fusionDaysToGo}
-        activePrayersCount={activePrayersCount}
-        answeredPrayersCount={answeredPrayersCount}
-        exhibitCount={exhibitPhotos.length}
-        latestPost={latestCanvasPost}
-        isLoading={isHomeLoading}
-        onRequireAuthNavigate={requireAuthNavigate}
-      />
-
-      {/* Modern Tab Bulletin Announcements */}
+      {/* 3. Modern Tab Bulletin Announcements (Positioned directly above How's Your Heart Today) */}
       {(() => {
         const allAnns: any[] = [];
 
@@ -1018,6 +1006,20 @@ export default function Home() {
           </section>
         );
       })()}
+
+      {/* 4. Interactive "How's Your Heart Today?" Spiritual Check-in Widget */}
+      <HeartCheckWidget onRequireAuthNavigate={requireAuthNavigate} />
+
+      {/* 5. Interactive Live Ministry Pulse & Latest on Canvas Preview */}
+      <LiveMinistryPulse
+        fusionDaysRemaining={fusionDaysToGo}
+        activePrayersCount={activePrayersCount}
+        answeredPrayersCount={answeredPrayersCount}
+        exhibitCount={exhibitPhotos.length}
+        latestPost={latestCanvasPost}
+        isLoading={isHomeLoading}
+        onRequireAuthNavigate={requireAuthNavigate}
+      />
 
       {/* Compact Highlights Section (shows shimmer skeleton while exhibit photos load) */}
       {isHomeLoading ? (

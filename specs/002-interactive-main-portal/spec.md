@@ -12,22 +12,18 @@
 - **I want** to see a time-of-day personalized greeting with my avatar, role badge, and my **authentic Devotion Streak** synced directly from `/devotion` (`fetchUserStreak` + `evaluateStreak` + Heart Tier color system),
 - **So that** I feel welcomed and motivated to write a real daily devotion without any fake one-tap check-in shortcut.
 - **Acceptance Criteria**:
-  - Greeting dynamically shows `Good morning`, `Good afternoon`, or `Good evening` with the member's capitalized first name.
-  - Streak card strictly reflects real `/devotion` status: **Pending Today** (gray heart + `Write Devotion`), **Completed Today** (tier-colored glowing heart or restored bandaged heart + `View Journal`), or **Broken Streak** (cracked gray heart + `Restore / Write`).
-  - Action button labels **`Write Devotion`**, **`View Journal`**, and **`Restore / Write`** MUST NOT contain any trailing arrow character (`→`, `>`, or chevron icon).
-  - Tapping the streak CTA plays a pleasant UI sound effect and navigates to `/devotion`.
-  - Includes a compact Sound Effects mute/unmute toggle pill so members can silence UI audio anytime (e.g., during worship service).
+  - Greeting dynamically shows `Good morning`, `Good afternoon`, or `Good evening` with the member's capitalized first name (without the role badge pill or SFX toggle button).
+  - UI Sound Effects are enabled automatically by default with no user mute toggle.
 
 ### US-2 — Interactive Daily Devotion Card with IG-Style Heart Burst & Sound Effects
 - **As a** member reading today's Bible verse on the Main page,
 - **I want** to tap an interactive **Heart ("Amen")** button with a full Instagram-style heart animation and sound effect, copy the verse in one click, or open **Write Reflection** with audio feedback,
 - **So that** engaging with Scripture feels joyful, responsive, and shareable.
 - **Acceptance Criteria**:
-  - Tapping the **Amen** heart button triggers:
-    1. A full filled heart spring-pop animation (`scale` bounce + glow),
-    2. A radial burst ring + floating mini hearts rising out of the button (Instagram-like effect),
-    3. A warm synthesized chime sound effect (via Web Audio API, zero external CDN audio dependencies),
-    4. Idempotent per-user, per-day persistence in Supabase `system_settings` (`dailyVerseAmens_YYYY-MM-DD`) deduplicated by user identifier so rapid double-clicks cannot inflate counts.
+  - Daily Devotion heart react button displays ONLY the heart icon and numeric count (no `"Amen"` text).
+  - Quick-tapping the heart react button triggers a full filled heart spring-pop animation, radial burst ring, floating mini-hearts, and warm chime sound effect.
+  - Long-pressing (holding) the heart react button inflates a glowing Messenger-style balloon heart with a continuous rising pitch inflate sound; releasing pops with mini-hearts + celebratory chime, snaps back cleanly to the normal filled heart size, and guarantees the heart react is active (persisted idempotently in Supabase `system_settings`).
+  - Main page section order places **Announcements** directly above **How's your heart today?**.
   - Tapping **Copy Verse** copies the formatted verse + reference to the clipboard, plays a subtle crisp confirmation chime, and shows `"Copied!"` feedback.
   - Tapping **Write Reflection** plays a pleasant UI click sound and navigates to `/devotion`.
 

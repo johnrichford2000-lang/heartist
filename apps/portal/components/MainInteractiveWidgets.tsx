@@ -14,7 +14,7 @@
 
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import {
   DevotionStreakData,
@@ -24,11 +24,12 @@ import {
 import { formatCapitalizedName } from "@/utils/formatName";
 import { formatTimeAgo } from "@/lib/timeAgo";
 import {
-  isSfxMuted,
-  setSfxMuted,
   playTap,
   playHeartBurst,
   playHeartUndo,
+  startHeartInflateSound,
+  stopHeartInflateSound,
+  playHeartBalloonRelease,
   playChime,
   playPulseSwitch,
 } from "@/lib/uiSound";
@@ -239,16 +240,19 @@ function StreakTierHeartIcon({ streakData }: { streakData: DevotionStreakData | 
 
 interface IgHeartButtonProps {
   active: boolean;
-  label: string;
+  label?: string;
   count?: number;
   disabled?: boolean;
   onToggle: () => void;
+  onActivate?: () => void;
   ariaLabel?: string;
 }
 
 /**
- * Interactive IG-style heart reaction button with full-fill spring pop,
- * radial shockwave ring, floating mini-heart particles, and Web Audio chime.
+ * Interactive IG + Messenger-style heart reaction button:
+ * - Quick tap toggles heart react with full-fill spring pop, floating mini-hearts, and chime.
+ * - Long press inflates a glowing Messenger-style balloon heart with rising sound effects;
+ *   releasing snaps smoothly back to the normal filled heart and guarantees heart react is active.
  */
 export function IgHeartButton({
   active,
@@ -256,12 +260,88 @@ export function IgHeartButton({
   count,
   disabled = false,
   onToggle,
+  onActivate,
   ariaLabel,
 }: IgHeartButtonProps) {
   const [burstKey, setBurstKey] = useState(0);
+  const [isInflating, setIsInflating] = useState(false);
+  const [balloonScale, setBalloonScale] = useState(1);
 
-  const handleClick = () => {
-    if (disabled) return;
+  const holdTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const rafIdRef = useRef<number | null>(null);
+  const holdStartMsRef = useRef<number>(0);
+  const didLongPressRef = useRef<boolean>(false);
+  const isPointerDownRef = useRef<boolean>(false);
+
+  // Clean up timers, animation frames, and audio stream on unmount
+  useEffect(() => {
+    return () => {
+      if (holdTimeoutRef.current) clearTimeout(holdTimeoutRef.current);
+      if (rafIdRef.current !== null) cancelAnimationFrame(rafIdRef.current);
+      stopHeartInflateSound();
+    };
+  }, []);
+
+  const clearHoldResources = () => {
+    if (holdTimeoutRef.current) {
+      clearTimeout(holdTimeoutRef.current);
+      holdTimeoutRef.current = null;
+    }
+    if (rafIdRef.current !== null) {
+      cancelAnimationFrame(rafIdRef.current);
+      rafIdRef.current = null;
+    }
+    stopHeartInflateSound();
+    setIsInflating(false);
+    setBalloonScale(1);
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (disabled || e.button === 2) return;
+    isPointerDownRef.current = true;
+    didLongPressRef.current = false;
+
+    // Begin Messenger-style balloon inflation after 140ms hold
+    holdTimeoutRef.current = setTimeout(() => {
+      if (!isPointerDownRef.current) return;
+      didLongPressRef.current = true;
+      setIsInflating(true);
+      holdStartMsRef.current = performance.now();
+      startHeartInflateSound();
+
+      const step = (now: number) => {
+        const elapsed = now - holdStartMsRef.current;
+        // Smooth ease-out balloon growth from 1.15x up to 3.4x over 1.75 seconds
+        const progress = Math.min(elapsed / 1750, 1);
+        const eased = 1 - Math.pow(1 - progress, 2.2);
+        setBalloonScale(1.15 + eased * 2.25);
+        if (progress < 1 && isPointerDownRef.current) {
+          rafIdRef.current = requestAnimationFrame(step);
+        }
+      };
+      rafIdRef.current = requestAnimationFrame(step);
+    }, 140);
+  };
+
+  const handlePointerRelease = () => {
+    if (!isPointerDownRef.current) return;
+    isPointerDownRef.current = false;
+    const wasLongPress = didLongPressRef.current;
+    clearHoldResources();
+
+    if (wasLongPress) {
+      // Balloon release pops with particles and ensures heart react stays active
+      setBurstKey((prev) => prev + 1);
+      playHeartBalloonRelease();
+      if (onActivate) {
+        onActivate();
+      } else if (!active) {
+        onToggle();
+      }
+      return;
+    }
+
+    // Standard quick tap toggles heart react normally
     if (!active) {
       setBurstKey((prev) => prev + 1);
       playHeartBurst();
@@ -271,15 +351,69 @@ export function IgHeartButton({
     onToggle();
   };
 
+  const handlePointerCancel = () => {
+    if (!isPointerDownRef.current) return;
+    isPointerDownRef.current = false;
+    const wasLongPress = didLongPressRef.current;
+    clearHoldResources();
+    if (wasLongPress) {
+      setBurstKey((prev) => prev + 1);
+      playHeartBalloonRelease();
+      if (onActivate) {
+        onActivate();
+      } else if (!active) {
+        onToggle();
+      }
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (disabled) return;
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      if (!active) {
+        setBurstKey((prev) => prev + 1);
+        playHeartBurst();
+      } else {
+        playHeartUndo();
+      }
+      onToggle();
+    }
+  };
+
+  const hasTextLabel = Boolean(label && label.trim().length > 0);
+
   return (
     <button
       type="button"
-      onClick={handleClick}
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerRelease}
+      onPointerLeave={handlePointerCancel}
+      onPointerCancel={handlePointerCancel}
+      onContextMenu={(e) => e.preventDefault()}
+      onKeyDown={handleKeyDown}
       disabled={disabled}
       aria-pressed={active}
-      aria-label={ariaLabel || label}
-      className={`ig-heart-btn ${active ? "is-active" : ""}`}
+      aria-label={ariaLabel || label || "Heart react (hold to inflate)"}
+      className={`ig-heart-btn ${active ? "is-active" : ""} ${isInflating ? "is-inflating" : ""}`}
     >
+      {/* Messenger-style Inflating Balloon Heart Overlay while Long-Pressing */}
+      {isInflating && (
+        <span
+          className="ig-balloon-heart"
+          style={
+            {
+              "--balloon-scale": balloonScale.toFixed(3),
+            } as React.CSSProperties
+          }
+          aria-hidden="true"
+        >
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+          </svg>
+        </span>
+      )}
+
       <span className="ig-heart-icon-wrap" aria-hidden="true">
         {burstKey > 0 && active && (
           <>
@@ -307,10 +441,10 @@ export function IgHeartButton({
         )}
         <svg
           key={active ? `filled-${burstKey}` : "outline"}
-          width="17"
-          height="17"
+          width="18"
+          height="18"
           viewBox="0 0 24 24"
-          fill={active ? "currentColor" : "none"}
+          fill={active || isInflating ? "currentColor" : "none"}
           stroke="currentColor"
           strokeWidth="2.2"
           strokeLinecap="round"
@@ -320,10 +454,14 @@ export function IgHeartButton({
           <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
         </svg>
       </span>
-      <span className="ig-heart-label">
-        {label}
-        {typeof count === "number" ? ` · ${count}` : ""}
-      </span>
+
+      {(hasTextLabel || typeof count === "number") && (
+        <span className="ig-heart-label">
+          {hasTextLabel ? label : ""}
+          {hasTextLabel && typeof count === "number" ? " · " : ""}
+          {typeof count === "number" ? count : ""}
+        </span>
+      )}
     </button>
   );
 }
@@ -340,8 +478,8 @@ interface GreetingStreakBannerProps {
 }
 
 /**
- * Displays the member's personalized greeting, sound effects mute toggle,
- * and real Devotion Streak synced with /devotion (strictly arrow-free CTA labels).
+ * Displays the member's personalized greeting and real Devotion Streak synced with /devotion
+ * (strictly arrow-free CTA labels; badge chip and SFX mute toggle intentionally omitted).
  */
 export function GreetingStreakBanner({
   activeUser,
@@ -350,27 +488,15 @@ export function GreetingStreakBanner({
   onRequireAuthNavigate,
 }: GreetingStreakBannerProps) {
   const [greeting, setGreeting] = useState("Welcome back,");
-  const [muted, setMuted] = useState(false);
 
   useEffect(() => {
     setGreeting(getTimeGreeting());
-    setMuted(isSfxMuted());
   }, []);
-
-  const handleToggleSound = () => {
-    const nextMuted = !muted;
-    setMuted(nextMuted);
-    setSfxMuted(nextMuted);
-    if (!nextMuted) {
-      playChime(0);
-    }
-  };
 
   const firstName = activeUser?.firstName ? formatCapitalizedName(activeUser.firstName) : "Heartist";
   const lastName = activeUser?.lastName ? formatCapitalizedName(activeUser.lastName) : "";
   const fullName = `${firstName} ${lastName}`.trim();
   const initials = `${firstName.charAt(0)}${lastName ? lastName.charAt(0) : ""}`.toUpperCase();
-  const badgeLabel = activeUser?.badge || "Heartist";
 
   // Determine real streak presentation strictly from /devotion state
   const isCompleted = Boolean(streakData?.completedToday || streakData?.isRestoredToday);
@@ -410,7 +536,7 @@ export function GreetingStreakBanner({
 
   return (
     <section className="home-greeting-shell home-anim-in" aria-label="Member Greeting and Devotion Streak">
-      {/* Top Personalized Row + Sound Effects Toggle */}
+      {/* Top Personalized Row (Clean Identity Only — No Role Pill or SFX Toggle) */}
       <div className="home-greeting-top">
         <div className="home-greeting-identity">
           <div className="home-greeting-avatar">
@@ -424,33 +550,6 @@ export function GreetingStreakBanner({
             <p className="home-greeting-time">{activeUser ? greeting : "Welcome to"}</p>
             <h2 className="home-greeting-name">{activeUser ? fullName : "Heartist Ministry"}</h2>
           </div>
-        </div>
-
-        <div className="home-greeting-pills">
-          {activeUser && <span className="home-badge-chip">{badgeLabel}</span>}
-          <button
-            type="button"
-            onClick={handleToggleSound}
-            className="home-sfx-toggle"
-            data-muted={muted ? "true" : "false"}
-            title={muted ? "Unmute sound effects" : "Mute sound effects"}
-            aria-label={muted ? "Unmute sound effects" : "Mute sound effects"}
-          >
-            {muted ? (
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                <line x1="23" y1="9" x2="17" y2="15" />
-                <line x1="17" y1="9" x2="23" y2="15" />
-              </svg>
-            ) : (
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-              </svg>
-            )}
-            <span>{muted ? "Muted" : "SFX On"}</span>
-          </button>
         </div>
       </div>
 
@@ -673,7 +772,10 @@ export function HeartCheckWidget({ onRequireAuthNavigate }: HeartCheckWidgetProp
             active={isVerseSaved}
             label={isVerseSaved ? "Kept in Heart" : "Keep in Heart"}
             onToggle={handleToggleKeepInHeart}
-            ariaLabel="Keep this verse in your heart"
+            onActivate={() => {
+              if (!isVerseSaved) handleToggleKeepInHeart();
+            }}
+            ariaLabel="Keep this verse in your heart (hold to inflate)"
           />
           <Link
             href={activeMoodDef.ctaHref}

@@ -1,47 +1,31 @@
 /**
  * File: packages/shared/src/lib/uiSound.ts
- * Purpose: Zero-dependency Web Audio API synthesizer for pleasant, subtle Member Portal
- *          UI sound effects (button tap, IG heart burst chime, mood/verse sparkle, and
- *          pulse/carousel pluck) with persisted mute/unmute preference.
+ * Purpose: Zero-dependency Web Audio API synthesizer for Member Portal UI sound effects
+ *          (always-on button tap, IG heart burst chime, Messenger-style continuous balloon
+ *          inflate sweep + release pop, mood/verse sparkle chime, and pulse/carousel pluck).
  * Parent / Consumers: Shared workspace module in @heartist/shared resolved via `@/lib/uiSound`,
  *                     consumed by apps/portal/components/MainInteractiveWidgets.tsx
  *                     and apps/portal/app/page.tsx.
  */
 
-const SFX_MUTE_STORAGE_KEY = "heartist_sfx_muted";
-
 let sharedAudioContext: AudioContext | null = null;
 
-/**
- * Checks whether the member has muted UI sound effects in localStorage.
- */
-export function isSfxMuted(): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    return window.localStorage.getItem(SFX_MUTE_STORAGE_KEY) === "true";
-  } catch {
-    return false;
-  }
+interface ActiveInflateSession {
+  oscPrimary: OscillatorNode;
+  oscHarmonic: OscillatorNode;
+  gainNode: GainNode;
+  ctx: AudioContext;
 }
 
-/**
- * Persists the member's UI sound effect mute preference to localStorage.
- */
-export function setSfxMuted(muted: boolean): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(SFX_MUTE_STORAGE_KEY, muted ? "true" : "false");
-  } catch {
-    // Ignore storage quota or privacy-mode errors cleanly.
-  }
-}
+let activeInflateSession: ActiveInflateSession | null = null;
 
 /**
  * Lazily initializes and resumes a singleton Web Audio API AudioContext on user gesture.
+ * Sound effects are always enabled automatically with zero user mute toggle required.
  * Returns null safely in SSR or browsers without Web Audio support.
  */
 function getAudioContext(): AudioContext | null {
-  if (typeof window === "undefined" || isSfxMuted()) return null;
+  if (typeof window === "undefined") return null;
   try {
     const AudioCtx =
       window.AudioContext ||
@@ -105,13 +89,11 @@ export function playTap(): void {
 }
 
 /**
- * Uplifting warm major-triad sparkle sound for the Instagram-style Heart ("Amen")
- * burst and "Keep in Heart" interactions.
+ * Uplifting warm major-triad sparkle sound for quick-tap IG heart reactions.
  */
 export function playHeartBurst(): void {
   const ctx = getAudioContext();
   if (!ctx) return;
-  // Warm C5 -> E5 -> G5 -> C6 rapid arpeggio shimmer
   playTone(ctx, 523.25, 0, 0.14, 0.08, "sine", 554.37);
   playTone(ctx, 659.25, 0.045, 0.16, 0.075, "sine");
   playTone(ctx, 783.99, 0.09, 0.2, 0.07, "triangle");
@@ -119,7 +101,81 @@ export function playHeartBurst(): void {
 }
 
 /**
- * Gentle downward soft-pop when un-hearting an Amen reaction.
+ * Starts a Messenger-style continuous rising balloon-inflate sound while holding the heart button.
+ */
+export function startHeartInflateSound(): void {
+  stopHeartInflateSound();
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  try {
+    const now = ctx.currentTime;
+    const oscPrimary = ctx.createOscillator();
+    const oscHarmonic = ctx.createOscillator();
+    const gainNode = ctx.createGain();
+
+    oscPrimary.type = "sine";
+    oscHarmonic.type = "triangle";
+
+    // Smoothly sweep upward like a balloon inflating over 1.8 seconds
+    oscPrimary.frequency.setValueAtTime(240, now);
+    oscPrimary.frequency.exponentialRampToValueAtTime(760, now + 1.8);
+
+    oscHarmonic.frequency.setValueAtTime(360, now);
+    oscHarmonic.frequency.exponentialRampToValueAtTime(1140, now + 1.8);
+
+    gainNode.gain.setValueAtTime(0.0001, now);
+    gainNode.gain.linearRampToValueAtTime(0.065, now + 0.12);
+    gainNode.gain.linearRampToValueAtTime(0.09, now + 1.8);
+
+    oscPrimary.connect(gainNode);
+    oscHarmonic.connect(gainNode);
+    gainNode.connect(ctx.destination);
+
+    oscPrimary.start(now);
+    oscHarmonic.start(now);
+
+    activeInflateSession = { oscPrimary, oscHarmonic, gainNode, ctx };
+  } catch {
+    activeInflateSession = null;
+  }
+}
+
+/**
+ * Cleanly stops any active heart balloon-inflate audio stream without audio pops.
+ */
+export function stopHeartInflateSound(): void {
+  if (!activeInflateSession) return;
+  const { oscPrimary, oscHarmonic, gainNode, ctx } = activeInflateSession;
+  activeInflateSession = null;
+  try {
+    const now = ctx.currentTime;
+    gainNode.gain.cancelScheduledValues(now);
+    gainNode.gain.setValueAtTime(Math.max(0.0001, gainNode.gain.value), now);
+    gainNode.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+    oscPrimary.stop(now + 0.06);
+    oscHarmonic.stop(now + 0.06);
+  } catch {
+    // Ignore already-stopped oscillator errors cleanly
+  }
+}
+
+/**
+ * Celebratory bubbly balloon pop + harmonic sparkle played when releasing a long-pressed heart.
+ */
+export function playHeartBalloonRelease(): void {
+  stopHeartInflateSound();
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  // Crisp pop transient followed by warm celebratory chord
+  playTone(ctx, 320, 0, 0.07, 0.11, "sine", 980);
+  playTone(ctx, 587.33, 0.03, 0.18, 0.08, "sine");
+  playTone(ctx, 783.99, 0.065, 0.22, 0.08, "triangle");
+  playTone(ctx, 1174.66, 0.1, 0.3, 0.065, "sine");
+}
+
+/**
+ * Gentle downward soft-pop when un-hearting a reaction.
  */
 export function playHeartUndo(): void {
   const ctx = getAudioContext();
