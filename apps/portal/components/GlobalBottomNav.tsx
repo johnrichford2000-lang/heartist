@@ -475,6 +475,31 @@ export default function GlobalBottomNav() {
           <span className={pathname.startsWith("/prayer") ? "responsive-nav-label glow-text-yellow" : "responsive-nav-label"} style={{color: pathname.startsWith("/prayer") ? "var(--neon-yellow)" : "var(--text-muted)", transition: "all 0.3s ease-in-out"}}>Prayer</span>
         </Link>
 
+        {/* Bible */}
+        <Link 
+          href="/bible" 
+          data-active={pathname.startsWith("/bible") ? "true" : undefined} 
+          onClick={(e) => {
+            if (!localStorage.getItem("isHeartistLoggedIn")) {
+              e.preventDefault();
+              window.location.href = "/login";
+              return;
+            }
+          }}
+          className="responsive-nav-item" 
+          style={{ textDecoration: "none" }}
+        >
+          <span className="responsive-nav-icon" style={{color: pathname.startsWith("/bible") ? "var(--neon-yellow)" : "var(--text-muted)", filter: pathname.startsWith("/bible") ? "drop-shadow(0 0 5px var(--neon-yellow-glow))" : "none", transition: "all 0.3s ease-in-out"}}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+              <line x1="12" y1="7" x2="12" y2="12" />
+              <line x1="9.8" y1="9.2" x2="14.2" y2="9.2" />
+            </svg>
+          </span>
+          <span className={pathname.startsWith("/bible") ? "responsive-nav-label glow-text-yellow" : "responsive-nav-label"} style={{color: pathname.startsWith("/bible") ? "var(--neon-yellow)" : "var(--text-muted)", transition: "all 0.3s ease-in-out"}}>Bible</span>
+        </Link>
+
       </div>
 
       {/* Right Arrow (hidden by CSS on touch screens to prevent overlapping taps) */}

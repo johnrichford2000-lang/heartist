@@ -641,3 +641,52 @@ export function BurgerMenuProfileSkeleton() {
     </div>
   );
 }
+
+/* =====================================================================
+   12. HEARTIST BIBLE READER SKELETONS
+   ===================================================================== */
+
+export function BibleChapterSkeleton() {
+  return (
+    <div className="sk-card" style={{ padding: "20px" }} aria-busy="true" aria-label="Loading Bible chapter">
+      <div className="sk-stack" style={{ gap: "14px" }}>
+        {[94, 82, 96, 70, 90, 86, 62, 92, 78].map((w, idx) => (
+          <div key={idx} className="sk-row" style={{ alignItems: "flex-start", gap: "10px" }}>
+            <Sk w={20} h={14} className="sk-pill" style={{ marginTop: "2px", flexShrink: 0 }} />
+            <div className="sk-stack" style={{ gap: "6px", flex: 1 }}>
+              <Sk w={`${w}%`} h={14} />
+              {idx % 2 === 0 && <Sk w={`${Math.max(48, w - 26)}%`} h={14} />}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function BiblePageSkeleton() {
+  return (
+    <main className="main-container" style={{ maxWidth: "820px", gap: "18px" }} aria-busy="true" aria-label="Loading Bible">
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "8px", width: "100%" }}>
+        <Sk w={44} h={44} style={{ borderRadius: "12px" }} />
+        <Sk w={170} h={28} />
+        <Sk w={240} h={13} />
+      </div>
+      <div className="sk-row" style={{ gap: "8px", justifyContent: "center" }}>
+        <Sk w={120} h={34} className="sk-pill" />
+        <Sk w={140} h={34} className="sk-pill" />
+      </div>
+      <div className="sk-card" style={{ padding: "14px", display: "flex", justifyContent: "space-between", gap: "10px", flexWrap: "wrap" }}>
+        <div className="sk-row" style={{ gap: "8px" }}>
+          <Sk w={128} h={36} style={{ borderRadius: "10px" }} />
+          <Sk w={118} h={36} style={{ borderRadius: "10px" }} />
+        </div>
+        <div className="sk-row" style={{ gap: "6px" }}>
+          <Sk w={38} h={36} style={{ borderRadius: "9px" }} />
+          <Sk w={38} h={36} style={{ borderRadius: "9px" }} />
+        </div>
+      </div>
+      <BibleChapterSkeleton />
+    </main>
+  );
+}

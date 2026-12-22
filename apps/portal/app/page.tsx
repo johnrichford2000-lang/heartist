@@ -1220,6 +1220,37 @@ export default function Home() {
           </span>
         </Link>
 
+        {/* Holy Bible row using the exact open-book + cross icon synced with GlobalBottomNav */}
+        <Link
+          href="/bible"
+          onClick={(e) => {
+            playTap();
+            requireAuthNavigate(e);
+          }}
+          className="portal-action-row"
+        >
+          <div className="portal-action-left">
+            <span className="portal-action-icon" data-accent="yellow" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+                <line x1="12" y1="7" x2="12" y2="12" />
+                <line x1="9.8" y1="9.2" x2="14.2" y2="9.2" />
+              </svg>
+            </span>
+            <div className="portal-action-meta">
+              <h3 className="portal-action-title">Holy Bible</h3>
+              <p className="portal-action-desc">Read Genesis to Revelation in English &amp; Tagalog with verse highlights.</p>
+            </div>
+          </div>
+          <span className="portal-action-pill">
+            Open
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </span>
+        </Link>
+
         {/* Get Involved featured row with heart icon and plain "Serve" pill (no arrow) */}
         <Link
           href="/get-involved"
