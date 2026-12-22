@@ -29,6 +29,7 @@ import {
   makeVerseHighlightKey,
 } from "@/lib/bibleHighlightsSync";
 import { BibleChapterSkeleton } from "@/components/PortalSkeletons";
+import { BibleTranslationDropdown } from "@/components/DevotionVersePickerModal";
 import { playTap, playChime, playPulseSwitch } from "@/lib/uiSound";
 
 interface VerseItem {
@@ -415,21 +416,10 @@ export default function BibleReaderPage() {
                 </svg>
               </button>
 
-              <select
-                aria-label="Select Bible translation"
+              <BibleTranslationDropdown
                 value={translation}
-                onChange={(e) => {
-                  playPulseSwitch();
-                  setTranslation(e.target.value as BibleTranslationCode);
-                }}
-                className="bible-translation-select"
-              >
-                {BIBLE_TRANSLATIONS.map((t) => (
-                  <option key={t.code} value={t.code}>
-                    {t.label}
-                  </option>
-                ))}
-              </select>
+                onChange={(nextTrans) => setTranslation(nextTrans)}
+              />
             </div>
 
             <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>

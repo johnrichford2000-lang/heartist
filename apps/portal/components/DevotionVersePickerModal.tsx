@@ -1,11 +1,10 @@
 /**
  * File: apps/portal/components/DevotionVersePickerModal.tsx
- * Purpose: Built-in interactive Bible Verse Picker modal and Verse Reader popup for
- *          the Daily Devotion page (`/devotion`), letting members browse all 66 books
- *          (Genesis to Revelation), read full numbered verses live, select single or
- *          range verses (e.g. Genesis 1:1-7), and insert removable verse chips without
- *          leaving their Devotion reflection.
- * Parent / Consumers: Imported and rendered by apps/portal/app/devotion/page.tsx.
+ * Purpose: Built-in interactive Bible Verse Picker modal, reusable custom-styled
+ *          BibleTranslationDropdown, Read-Verse popup (with live /api/bible fetch
+ *          support for shared Canvas verse pills), and marker helpers for Canvas posts.
+ * Parent / Consumers: Imported by apps/portal/app/devotion/page.tsx,
+ *                     apps/portal/app/community/page.tsx, and apps/portal/app/bible/page.tsx.
  */
 
 "use client";
@@ -26,20 +25,204 @@ interface VerseRow {
   text: string;
 }
 
+/* =====================================================================
+   CANVAS BIBLE VERSE MARKER ENCODER / PARSER
+   Allows attaching clickable Bible verse chips to Canvas posts with zero
+   database schema changes.
+   ===================================================================== */
+
+const CANVAS_VERSE_MARKER_REGEX =
+  /\[\[bible:(\d+):(\d+):(\d+)(?:-(\d+))?:([A-Z0-9]+)\|([^\]]+)\]\]/g;
+
+/**
+ * Encodes an attached Bible verse selection into a compact parseable marker.
+ */
+export function encodeBibleVerseMarker(v: DevotionAttachedVerse): string {
+  const rangePart =
+    v.startVerse === v.endVerse ? `${v.startVerse}` : `${v.startVerse}-${v.endVerse}`;
+  return `[[bible:${v.bookId}:${v.chapter}:${rangePart}:${v.translation}|${v.reference}]]`;
+}
+
+/**
+ * Splits raw Canvas post content into human-readable clean text and structured
+ * DevotionAttachedVerse chips that members can tap to read live.
+ */
+export function parseBibleVerseMarkers(rawText: string): {
+  cleanText: string;
+  verses: DevotionAttachedVerse[];
+} {
+  if (!rawText || typeof rawText !== "string") {
+    return { cleanText: "", verses: [] };
+  }
+  const found: DevotionAttachedVerse[] = [];
+  const cleanText = rawText
+    .replace(
+      CANVAS_VERSE_MARKER_REGEX,
+      (_match, bIdStr, chStr, startStr, endStr, transStr, refStr) => {
+        const bookId = Number(bIdStr);
+        const chapter = Number(chStr);
+        const startVerse = Number(startStr);
+        const endVerse = endStr ? Number(endStr) : startVerse;
+        const bookMeta = getBibleBookById(bookId);
+        found.push({
+          id: `cv-${bookId}-${chapter}-${startVerse}-${endVerse}-${transStr}-${found.length}`,
+          bookId,
+          bookName: bookMeta?.name || refStr.split(" ")[0] || "Bible",
+          chapter,
+          startVerse,
+          endVerse,
+          translation: transStr || "NLT",
+          reference: refStr,
+          verses: [],
+        });
+        return "";
+      }
+    )
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+
+  return { cleanText, verses: found };
+}
+
+/* =====================================================================
+   STYLED CUSTOM TRANSLATION DROPDOWN (REUSABLE IN /bible & PICKER MODAL)
+   ===================================================================== */
+
+interface BibleTranslationDropdownProps {
+  value: BibleTranslationCode;
+  onChange: (next: BibleTranslationCode) => void;
+  align?: "left" | "right";
+}
+
+/**
+ * Styled custom dropdown replacing native browser <select> for Bible translations.
+ */
+export function BibleTranslationDropdown({
+  value,
+  onChange,
+  align = "left",
+}: BibleTranslationDropdownProps) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
+
+  const activeMeta =
+    BIBLE_TRANSLATIONS.find((t) => t.code === value) || BIBLE_TRANSLATIONS[0];
+
+  return (
+    <div ref={containerRef} className="bible-custom-dd">
+      <button
+        type="button"
+        className="bible-custom-dd-trigger"
+        data-open={open ? "true" : "false"}
+        onClick={() => {
+          playPulseSwitch();
+          setOpen((prev) => !prev);
+        }}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+      >
+        <span>{activeMeta.label}</span>
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          style={{
+            transform: open ? "rotate(180deg)" : "rotate(0deg)",
+            transition: "transform 0.2s ease",
+            flexShrink: 0,
+          }}
+          aria-hidden="true"
+        >
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </button>
+
+      {open && (
+        <div
+          className="bible-custom-dd-menu home-anim-in"
+          data-align={align}
+          role="listbox"
+          aria-label="Bible translations"
+        >
+          {BIBLE_TRANSLATIONS.map((t) => {
+            const isSelected = t.code === value;
+            return (
+              <button
+                key={t.code}
+                type="button"
+                role="option"
+                aria-selected={isSelected}
+                data-active={isSelected ? "true" : "false"}
+                className="bible-custom-dd-item"
+                onClick={() => {
+                  playPulseSwitch();
+                  onChange(t.code);
+                  setOpen(false);
+                }}
+              >
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "1px" }}>
+                  <span style={{ fontWeight: 800, fontSize: "0.84rem" }}>{t.label}</span>
+                  <span style={{ fontSize: "0.72rem", opacity: 0.72 }}>{t.fullName}</span>
+                </div>
+                {isSelected && (
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* =====================================================================
+   BUILT-IN INTERACTIVE BIBLE VERSE PICKER MODAL (CUSTOM STYLED PICKERS)
+   ===================================================================== */
+
 interface DevotionVersePickerModalProps {
   isOpen: boolean;
   onClose: () => void;
   onInsertVerse: (attached: DevotionAttachedVerse) => void;
+  title?: string;
 }
 
 /**
- * Built-in Bible modal rendered directly over `/devotion` so members can read full
- * numbered verses and tap to select single verses or ranges (e.g. Genesis 1:1-7).
+ * Built-in Bible modal rendered directly over `/devotion` or `/community` with
+ * styled Book, Chapter, and Translation custom dropdown panels and full readable verses.
  */
 export function DevotionVersePickerModal({
   isOpen,
   onClose,
   onInsertVerse,
+  title = "Add Supporting Bible Verse",
 }: DevotionVersePickerModalProps) {
   const [bookId, setBookId] = useState<number>(1);
   const [chapter, setChapter] = useState<number>(1);
@@ -47,6 +230,11 @@ export function DevotionVersePickerModal({
   const [verses, setVerses] = useState<VerseRow[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string>("");
+
+  // Styled sub-panel states (replaces native browser <select>)
+  const [activeSubPanel, setActiveSubPanel] = useState<"none" | "books" | "chapters">("none");
+  const [bookSearch, setBookSearch] = useState<string>("");
+  const [bookTestament, setBookTestament] = useState<"ALL" | "OT" | "NT">("ALL");
 
   // Range selection state (tap start verse, then tap end verse to select range 1-7)
   const [rangeStart, setRangeStart] = useState<number | null>(null);
@@ -98,6 +286,14 @@ export function DevotionVersePickerModal({
 
   if (!isOpen) return null;
 
+  const filteredBooks = BIBLE_BOOKS.filter((b) => {
+    if (bookTestament !== "ALL" && b.testament !== bookTestament) return false;
+    if (bookSearch.trim() && !b.name.toLowerCase().includes(bookSearch.trim().toLowerCase())) {
+      return false;
+    }
+    return true;
+  });
+
   const handleTapVerse = (verseNum: number) => {
     playPulseSwitch();
     if (rangeStart === null) {
@@ -107,16 +303,13 @@ export function DevotionVersePickerModal({
     }
     if (rangeStart === rangeEnd) {
       if (verseNum === rangeStart) {
-        // Deselect if tapping the single selected verse again
         setRangeStart(null);
         setRangeEnd(null);
       } else {
-        // Extend to range (e.g. tapped 1 then 7 -> selects 1-7)
         setRangeEnd(verseNum);
       }
       return;
     }
-    // Reset to a fresh single-verse selection
     setRangeStart(verseNum);
     setRangeEnd(verseNum);
   };
@@ -150,20 +343,24 @@ export function DevotionVersePickerModal({
       reference: selectedRef,
       verses: pickedVerses,
     });
+    setActiveSubPanel("none");
     onClose();
   };
 
   return (
     <div
       className="bible-picker-backdrop"
-      onClick={onClose}
+      onClick={() => {
+        setActiveSubPanel("none");
+        onClose();
+      }}
       role="dialog"
       aria-modal="true"
-      aria-label="Pick Bible Verse for Devotion"
+      aria-label={title}
     >
       <div
         className="bible-picker-modal home-anim-in"
-        style={{ maxWidth: "640px", maxHeight: "86vh" }}
+        style={{ maxWidth: "650px", maxHeight: "88vh" }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
@@ -178,7 +375,7 @@ export function DevotionVersePickerModal({
                 color: "var(--neon-yellow)",
               }}
             >
-              Add Supporting Bible Verse
+              {title}
             </h3>
             <p
               style={{
@@ -193,7 +390,10 @@ export function DevotionVersePickerModal({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => {
+              setActiveSubPanel("none");
+              onClose();
+            }}
             aria-label="Close verse picker"
             style={{
               background: "transparent",
@@ -209,73 +409,162 @@ export function DevotionVersePickerModal({
           </button>
         </div>
 
-        {/* Book, Chapter & Translation Selectors */}
+        {/* Styled Custom Pill Triggers (Book, Chapter, Translation — Zero Raw <select>) */}
         <div
           style={{
             display: "flex",
             flexWrap: "wrap",
+            alignItems: "center",
             gap: "8px",
             padding: "12px 18px",
             borderBottom: "1px solid rgba(255,255,255,0.08)",
           }}
         >
-          <select
-            aria-label="Select Bible book"
-            value={bookId}
-            onChange={(e) => {
+          {/* Styled Book Trigger */}
+          <button
+            type="button"
+            className="bible-custom-dd-trigger"
+            data-open={activeSubPanel === "books" ? "true" : "false"}
+            style={{ flex: "1 1 150px", justifyContent: "space-between" }}
+            onClick={() => {
               playPulseSwitch();
-              const nextBookId = Number(e.target.value);
-              setBookId(nextBookId);
-              setChapter(1);
+              setActiveSubPanel((prev) => (prev === "books" ? "none" : "books"));
             }}
-            className="bible-translation-select"
-            style={{ flex: "1 1 150px" }}
           >
-            {BIBLE_BOOKS.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
+            <span>{currentBook.name}</span>
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              style={{
+                transform: activeSubPanel === "books" ? "rotate(180deg)" : "rotate(0deg)",
+                transition: "transform 0.2s ease",
+              }}
+              aria-hidden="true"
+            >
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </button>
 
-          <select
-            aria-label="Select chapter"
-            value={chapter}
-            onChange={(e) => {
+          {/* Styled Chapter Trigger */}
+          <button
+            type="button"
+            className="bible-custom-dd-trigger"
+            data-open={activeSubPanel === "chapters" ? "true" : "false"}
+            style={{ minWidth: "102px", justifyContent: "space-between" }}
+            onClick={() => {
               playPulseSwitch();
-              setChapter(Number(e.target.value));
+              setActiveSubPanel((prev) => (prev === "chapters" ? "none" : "chapters"));
             }}
-            className="bible-translation-select"
-            style={{ width: "110px" }}
           >
-            {Array.from({ length: currentBook.chapters }, (_, i) => i + 1).map((ch) => (
-              <option key={ch} value={ch}>
-                Ch. {ch}
-              </option>
-            ))}
-          </select>
+            <span>Ch. {chapter}</span>
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              style={{
+                transform: activeSubPanel === "chapters" ? "rotate(180deg)" : "rotate(0deg)",
+                transition: "transform 0.2s ease",
+              }}
+              aria-hidden="true"
+            >
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </button>
 
-          <select
-            aria-label="Select translation"
+          {/* Styled Custom Translation Dropdown */}
+          <BibleTranslationDropdown
             value={translation}
-            onChange={(e) => {
-              playPulseSwitch();
-              setTranslation(e.target.value as BibleTranslationCode);
+            align="right"
+            onChange={(nextTrans) => {
+              setTranslation(nextTrans);
+              setActiveSubPanel("none");
             }}
-            className="bible-translation-select"
-            style={{ width: "140px" }}
-          >
-            {BIBLE_TRANSLATIONS.map((t) => (
-              <option key={t.code} value={t.code}>
-                {t.label}
-              </option>
-            ))}
-          </select>
+          />
         </div>
 
-        {/* Readable Numbered Verses Scrollable List */}
+        {/* Body Area: Styled Book Panel OR Styled Chapter Grid OR Readable Numbered Verses */}
         <div className="bible-picker-body" style={{ flex: 1 }}>
-          {isLoading ? (
+          {activeSubPanel === "books" ? (
+            <div className="home-anim-in" style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+              <input
+                type="text"
+                value={bookSearch}
+                onChange={(e) => setBookSearch(e.target.value)}
+                placeholder="Search book (e.g. Genesis, Psalms, John, Revelation)..."
+                className="bible-search-input"
+              />
+              <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                {(["ALL", "OT", "NT"] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    className="bible-tab-btn"
+                    data-active={bookTestament === t ? "true" : "false"}
+                    onClick={() => {
+                      playPulseSwitch();
+                      setBookTestament(t);
+                    }}
+                    style={{ padding: "5px 12px", fontSize: "0.78rem" }}
+                  >
+                    {t === "ALL" ? "All (66)" : t === "OT" ? "Old Testament (39)" : "New Testament (27)"}
+                  </button>
+                ))}
+              </div>
+              <div className="bible-book-grid">
+                {filteredBooks.map((b) => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    data-active={b.id === bookId ? "true" : "false"}
+                    className="bible-book-btn"
+                    onClick={() => {
+                      playPulseSwitch();
+                      setBookId(b.id);
+                      setChapter(1);
+                      setActiveSubPanel("chapters");
+                    }}
+                  >
+                    <span>{b.name}</span>
+                    <span style={{ fontSize: "0.72rem", opacity: 0.65 }}>{b.chapters}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : activeSubPanel === "chapters" ? (
+            <div className="home-anim-in" style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+              <div style={{ fontSize: "0.82rem", color: "var(--text-muted)", fontFamily: "var(--font-outfit)" }}>
+                Select a chapter in <strong style={{ color: "var(--neon-yellow)" }}>{currentBook.name}</strong>:
+              </div>
+              <div className="bible-chapter-grid">
+                {Array.from({ length: currentBook.chapters }, (_, i) => i + 1).map((ch) => (
+                  <button
+                    key={ch}
+                    type="button"
+                    data-active={ch === chapter ? "true" : "false"}
+                    className="bible-chapter-cell"
+                    onClick={() => {
+                      playTap();
+                      setChapter(ch);
+                      setActiveSubPanel("none");
+                    }}
+                  >
+                    {ch}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : isLoading ? (
             <BibleChapterSkeleton />
           ) : errorMsg ? (
             <div style={{ textAlign: "center", padding: "28px 16px" }}>
@@ -293,7 +582,7 @@ export function DevotionVersePickerModal({
               </button>
             </div>
           ) : (
-            <div className="bible-verses-list">
+            <div className="bible-verses-list home-anim-in">
               {verses.map((v) => {
                 const isInRange = low !== null && high !== null && v.verse >= low && v.verse <= high;
                 return (
@@ -377,9 +666,14 @@ export function DevotionVersePickerModal({
   );
 }
 
+/* =====================================================================
+   READ-VERSE POPUP MODAL (SUPPORTS PRELOADED & LIVE-FETCHED CANVAS CHIPS)
+   ===================================================================== */
+
 /**
  * Clean Read-Verse popup rendered when a member taps any attached verse chip
- * (e.g. `Genesis 1:1-7`) inside the Devotion Composer or Saved Journal History.
+ * (e.g. `Genesis 1:1-7`) inside Daily Devotion or Canvas posts.
+ * Automatically fetches live verses from `/api/bible` when opened from a lightweight Canvas chip.
  */
 export function DevotionVerseReadModal({
   verseRef,
@@ -388,6 +682,48 @@ export function DevotionVerseReadModal({
   verseRef: DevotionAttachedVerse | null;
   onClose: () => void;
 }) {
+  const [loadedVerses, setLoadedVerses] = useState<VerseRow[]>([]);
+  const [isFetching, setIsFetching] = useState(false);
+
+  useEffect(() => {
+    if (!verseRef) {
+      setLoadedVerses([]);
+      setIsFetching(false);
+      return;
+    }
+
+    if (verseRef.verses && verseRef.verses.length > 0) {
+      setLoadedVerses(verseRef.verses);
+      setIsFetching(false);
+      return;
+    }
+
+    let cancelled = false;
+    setIsFetching(true);
+    fetch(
+      `/api/bible?translation=${encodeURIComponent(verseRef.translation)}&book=${verseRef.bookId}&chapter=${verseRef.chapter}`
+    )
+      .then((res) => res.json())
+      .then((data) => {
+        if (cancelled) return;
+        const all: VerseRow[] = Array.isArray(data?.verses) ? data.verses : [];
+        const sliced = all.filter(
+          (v) => v.verse >= verseRef.startVerse && v.verse <= verseRef.endVerse
+        );
+        setLoadedVerses(sliced);
+      })
+      .catch(() => {
+        if (!cancelled) setLoadedVerses([]);
+      })
+      .finally(() => {
+        if (!cancelled) setIsFetching(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [verseRef]);
+
   if (!verseRef) return null;
 
   return (
@@ -444,18 +780,26 @@ export function DevotionVerseReadModal({
         </div>
 
         <div className="bible-picker-body">
-          <div className="bible-verses-list">
-            {verseRef.verses.map((v) => (
-              <div
-                key={v.verse}
-                className="bible-verse-row"
-                style={{ cursor: "default", fontSize: "0.96rem" }}
-              >
-                <span className="bible-verse-num">{v.verse}</span>
-                <span>{v.text}</span>
-              </div>
-            ))}
-          </div>
+          {isFetching ? (
+            <BibleChapterSkeleton />
+          ) : loadedVerses.length === 0 ? (
+            <p style={{ textAlign: "center", color: "var(--text-muted)", padding: "20px 0" }}>
+              Unable to load verse preview right now. Please try again.
+            </p>
+          ) : (
+            <div className="bible-verses-list">
+              {loadedVerses.map((v) => (
+                <div
+                  key={v.verse}
+                  className="bible-verse-row"
+                  style={{ cursor: "default", fontSize: "0.96rem" }}
+                >
+                  <span className="bible-verse-num">{v.verse}</span>
+                  <span>{v.text}</span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -311,7 +311,7 @@ const DEVOTION_METHODS: DevotionMethodDef[] = [
     details: "(Scripture, Observation, Application, Prayer)",
     label: "SOAP (Scripture, Observation, Application, Prayer)",
     badgeLabel: "SOAP",
-    description: "Scripture, Observation, Application, Prayer (Auto-syncs with Today's Verse)",
+    description: "Scripture, Observation, Application, Prayer",
     fields: [
       {
         key: "scripture",

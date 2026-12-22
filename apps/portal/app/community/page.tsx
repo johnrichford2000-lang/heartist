@@ -27,7 +27,14 @@ import { getCurrentUser } from "@/lib/authHelper";
 import Link from "next/link";
 import HeartistLogo from "@/components/HeartistLogo";
 import BadgeIcon from "@/components/BadgeIcon";
-import { playHeartBurst, playHeartUndo, playTap } from "@/lib/uiSound";
+import { playHeartBurst, playHeartUndo, playTap, playPulseSwitch } from "@/lib/uiSound";
+import { DevotionAttachedVerse } from "@/lib/devotionSync";
+import {
+  DevotionVersePickerModal,
+  DevotionVerseReadModal,
+  encodeBibleVerseMarker,
+  parseBibleVerseMarkers,
+} from "@/components/DevotionVersePickerModal";
 
 /**
  * Clean vector heart icon for Canvas posts, comments, replies, and reactions modal.
@@ -233,7 +240,16 @@ const IsolatedMentionTextarea = ({
 };
 
 const EditPostArea = ({ initialContent, onSave, onCancel, isSaving }: any) => {
-  const [localContent, setLocalContent] = useState(initialContent);
+  const parsedInit = parseBibleVerseMarkers(initialContent || "");
+  const [localContent, setLocalContent] = useState(parsedInit.cleanText);
+  const [localVerses, setLocalVerses] = useState<DevotionAttachedVerse[]>(parsedInit.verses);
+
+  const handleSave = () => {
+    const combined = [localContent.trim(), ...localVerses.map(encodeBibleVerseMarker)]
+      .filter(Boolean)
+      .join("\n");
+    onSave(combined);
+  };
 
   return (
     <div style={{ marginTop: "15px" }}>
@@ -253,6 +269,35 @@ const EditPostArea = ({ initialContent, onSave, onCancel, isSaving }: any) => {
           outline: "none",
         }}
       />
+      {localVerses.length > 0 && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "8px" }}>
+          {localVerses.map((vItem) => (
+            <span key={vItem.id} className="bible-verse-pill">
+              <span>{vItem.reference}</span>
+              <button
+                type="button"
+                aria-label={`Remove ${vItem.reference}`}
+                onClick={() => {
+                  playPulseSwitch();
+                  setLocalVerses((prev) => prev.filter((item) => item.id !== vItem.id));
+                }}
+                style={{
+                  background: "transparent",
+                  border: "none",
+                  color: "inherit",
+                  fontWeight: 900,
+                  fontSize: "0.95rem",
+                  lineHeight: 1,
+                  cursor: "pointer",
+                  padding: "0 2px",
+                }}
+              >
+                &times;
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
       <div style={{ display: "flex", gap: "10px", marginTop: "10px", justifyContent: "flex-end" }}>
         <button
           onClick={onCancel}
@@ -261,7 +306,7 @@ const EditPostArea = ({ initialContent, onSave, onCancel, isSaving }: any) => {
           Cancel
         </button>
         <button
-          onClick={() => onSave(localContent)}
+          onClick={handleSave}
           disabled={isSaving}
           style={{ background: "var(--neon-yellow)", color: "#000", border: "none", padding: "6px 15px", borderRadius: "8px", fontWeight: "bold", cursor: "pointer", opacity: isSaving ? 0.7 : 1 }}
         >
@@ -471,6 +516,9 @@ export default function CanvasPage() {
   const [name, setName] = useState("");
   const [content, setContent] = useState("");
   const [clearKey, setClearKey] = useState(0);
+  const [shoutoutVerses, setShoutoutVerses] = useState<DevotionAttachedVerse[]>([]);
+  const [isCanvasVersePickerOpen, setIsCanvasVersePickerOpen] = useState(false);
+  const [readingCanvasVerse, setReadingCanvasVerse] = useState<DevotionAttachedVerse | null>(null);
 
   const [category, setCategory] = useState(CATEGORIES[0].id);
   const [isAnonymous, setIsAnonymous] = useState(false);
@@ -1333,7 +1381,7 @@ export default function CanvasPage() {
 
 
   const handlePost = async () => {
-    if (!content.trim()) {
+    if (!content.trim() && shoutoutVerses.length === 0) {
       setError("Ay naku, Heartist! Wala pa po kayong laman.");
       return;
     }
@@ -1342,6 +1390,13 @@ export default function CanvasPage() {
       setError("Please limit your post to 300 characters.");
       return;
     }
+
+    const finalContent = [
+      content.trim(),
+      ...shoutoutVerses.map(encodeBibleVerseMarker),
+    ]
+      .filter(Boolean)
+      .join("\n");
 
     const uid = activeUser?.id || "anonymous";
     const penalties = JSON.parse(
@@ -1387,7 +1442,7 @@ export default function CanvasPage() {
         isAnonymous: isAnonymous,
         avatar: activeUser?.avatar || "https://zdnmideipijqfehgzmos.supabase.co/storage/v1/object/public/avatars/default_avatar.jpg",
         team: userTeam,
-        content: content,
+        content: finalContent,
         category: category,
         timestamp: Date.now(),
         liked: false,
@@ -1409,6 +1464,7 @@ export default function CanvasPage() {
       }
 
       setContent("");
+      setShoutoutVerses([]);
       setIsAnonymous(false);
       setError("");
       
@@ -1417,7 +1473,7 @@ export default function CanvasPage() {
           author_id: activeUser?.id,
           author_name: isAnonymous ? "Anonymous Heartist" : uName,
           is_anonymous: isAnonymous,
-          content: content,
+          content: finalContent,
           category: category,
           created_at: new Date().toISOString(),
           disable_comments: category === "Prayer Request"
@@ -3091,6 +3147,76 @@ return (
                   }}
                 />
 
+                {shoutoutVerses.length > 0 && (
+                  <div
+                    style={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      gap: "8px",
+                    }}
+                  >
+                    {shoutoutVerses.map((vItem) => (
+                      <span key={vItem.id} className="bible-verse-pill">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playPulseSwitch();
+                            setReadingCanvasVerse(vItem);
+                          }}
+                          style={{
+                            background: "transparent",
+                            border: "none",
+                            color: "inherit",
+                            font: "inherit",
+                            cursor: "pointer",
+                            padding: 0,
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "5px",
+                          }}
+                          title="Tap to preview Bible verse"
+                        >
+                          <svg
+                            width="12"
+                            height="12"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.3"
+                            aria-hidden="true"
+                          >
+                            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+                          </svg>
+                          <span>{vItem.reference}</span>
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Remove ${vItem.reference}`}
+                          onClick={() => {
+                            playPulseSwitch();
+                            setShoutoutVerses((prev) =>
+                              prev.filter((item) => item.id !== vItem.id),
+                            );
+                          }}
+                          style={{
+                            background: "transparent",
+                            border: "none",
+                            color: "inherit",
+                            fontWeight: 900,
+                            fontSize: "0.95rem",
+                            lineHeight: 1,
+                            cursor: "pointer",
+                            padding: "0 2px",
+                          }}
+                        >
+                          &times;
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+
                 <div
                   style={{
                     display: "flex",
@@ -3126,26 +3252,52 @@ return (
                           : "Unknown User"}
                     </strong>
                   </div>
-                  {category === "Prayer Request" && (
-                    <label
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "5px",
-                        cursor: "pointer",
-                        fontSize: "0.9rem",
-                        color: "var(--text-muted)",
+                  <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+                    {category === "Prayer Request" && (
+                      <label
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "5px",
+                          cursor: "pointer",
+                          fontSize: "0.9rem",
+                          color: "var(--text-muted)",
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isAnonymous}
+                          onChange={(e) => setIsAnonymous(e.target.checked)}
+                          style={{ accentColor: "var(--neon-yellow)" }}
+                        />
+                        Post Anonymously
+                      </label>
+                    )}
+                    <button
+                      type="button"
+                      className="canvas-add-verse-btn"
+                      onClick={() => {
+                        playTap();
+                        setIsCanvasVersePickerOpen(true);
                       }}
                     >
-                      <input
-                        type="checkbox"
-                        checked={isAnonymous}
-                        onChange={(e) => setIsAnonymous(e.target.checked)}
-                        style={{ accentColor: "var(--neon-yellow)" }}
-                      />
-                      Post Anonymously
-                    </label>
-                  )}
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+                      </svg>
+                      <span>+ Add Verse</span>
+                    </button>
+                  </div>
                 </div>
 
                 {/* Category Dropdown for Post Creator */}
@@ -4114,70 +4266,121 @@ return (
                                 onCancel={() => setEditPostId(null)}
                               />
                             ) : (
-                              <>
-                                <p
-                                  style={{
-                                    color: "var(--text-main)",
-                                    fontSize: "1.05rem",
-                                    lineHeight: "1.5",
-                                    marginTop: "15px",
-                                    whiteSpace: "pre-wrap",
-                                    textAlign: "center",
-                                    width: "100%",
-                                  }}
-                                >
-                                  {post.content.length > 100 &&
-                                  !expandedPosts.includes(post.id) ? (
-                                    <>
-                                      {renderWithMentions(
-                                        post.content.substring(0, 100),
-                                      )}
-                                      <span
-                                        onClick={() =>
-                                          setExpandedPosts((prev) => [
-                                            ...prev,
-                                            post.id,
-                                          ])
-                                        }
+                              (() => {
+                                const { cleanText, verses: postVerses } = parseBibleVerseMarkers(
+                                  post.content || "",
+                                );
+                                return (
+                                  <>
+                                    {cleanText && (
+                                      <p
                                         style={{
-                                          color: "var(--neon-yellow)",
-                                          fontWeight: "bold",
-                                          cursor: "pointer",
-                                          marginLeft: "5px",
-                                          fontSize: "0.95rem",
+                                          color: "var(--text-main)",
+                                          fontSize: "1.05rem",
+                                          lineHeight: "1.5",
+                                          marginTop: "15px",
+                                          whiteSpace: "pre-wrap",
+                                          textAlign: "center",
+                                          width: "100%",
                                         }}
                                       >
-                                        See more
-                                      </span>
-                                    </>
-                                  ) : (
-                                    <>
-                                      {renderWithMentions(post.content)}
-                                      {post.content.length > 100 && (
-                                        <span
-                                          onClick={() =>
-                                            setExpandedPosts((prev) =>
-                                              prev.filter(
-                                                (id) => id !== post.id,
-                                              ),
-                                            )
-                                          }
-                                          style={{
-                                            color: "var(--neon-yellow)",
-                                            fontWeight: "bold",
-                                            cursor: "pointer",
-                                            display: "block",
-                                            marginTop: "8px",
-                                            fontSize: "0.9rem",
-                                          }}
-                                        >
-                                          See less
-                                        </span>
-                                      )}
-                                    </>
-                                  )}
-                                </p>
-                              </>
+                                        {cleanText.length > 100 &&
+                                        !expandedPosts.includes(post.id) ? (
+                                          <>
+                                            {renderWithMentions(
+                                              cleanText.substring(0, 100),
+                                            )}
+                                            <span
+                                              onClick={() =>
+                                                setExpandedPosts((prev) => [
+                                                  ...prev,
+                                                  post.id,
+                                                ])
+                                              }
+                                              style={{
+                                                color: "var(--neon-yellow)",
+                                                fontWeight: "bold",
+                                                cursor: "pointer",
+                                                marginLeft: "5px",
+                                                fontSize: "0.95rem",
+                                              }}
+                                            >
+                                              See more
+                                            </span>
+                                          </>
+                                        ) : (
+                                          <>
+                                            {renderWithMentions(cleanText)}
+                                            {cleanText.length > 100 && (
+                                              <span
+                                                onClick={() =>
+                                                  setExpandedPosts((prev) =>
+                                                    prev.filter(
+                                                      (id) => id !== post.id,
+                                                    ),
+                                                  )
+                                                }
+                                                style={{
+                                                  color: "var(--neon-yellow)",
+                                                  fontWeight: "bold",
+                                                  cursor: "pointer",
+                                                  display: "block",
+                                                  marginTop: "8px",
+                                                  fontSize: "0.9rem",
+                                                }}
+                                              >
+                                                See less
+                                              </span>
+                                            )}
+                                          </>
+                                        )}
+                                      </p>
+                                    )}
+                                    {postVerses.length > 0 && (
+                                      <div
+                                        style={{
+                                          display: "flex",
+                                          flexWrap: "wrap",
+                                          justifyContent: "center",
+                                          gap: "8px",
+                                          marginTop: cleanText ? "10px" : "15px",
+                                          width: "100%",
+                                        }}
+                                      >
+                                        {postVerses.map((vItem) => (
+                                          <button
+                                            key={vItem.id}
+                                            type="button"
+                                            className="bible-verse-pill bible-verse-pill-btn"
+                                            onClick={() => {
+                                              playPulseSwitch();
+                                              setReadingCanvasVerse(vItem);
+                                            }}
+                                            title="Tap to read full Bible verses"
+                                          >
+                                            <svg
+                                              width="13"
+                                              height="13"
+                                              viewBox="0 0 24 24"
+                                              fill="none"
+                                              stroke="currentColor"
+                                              strokeWidth="2.3"
+                                              aria-hidden="true"
+                                            >
+                                              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                                              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+                                            </svg>
+                                            <span>{vItem.reference}</span>
+                                            <span style={{ opacity: 0.72, fontSize: "0.74rem" }}>
+                                              ({vItem.translation})
+                                            </span>
+                                          </button>
+                                        ))}
+                                      </div>
+                                    )}
+                                  </>
+                                );
+                              })()
                             )}
 
                             <div
@@ -6110,6 +6313,18 @@ return (
           </div>
         );
       })()}
+
+      {/* Built-in Readable Bible Verse Picker & Reader for Canvas Shoutouts */}
+      <DevotionVersePickerModal
+        isOpen={isCanvasVersePickerOpen}
+        title="Add Bible Verse to Shoutout"
+        onClose={() => setIsCanvasVersePickerOpen(false)}
+        onInsertVerse={(attached) => setShoutoutVerses((prev) => [...prev, attached])}
+      />
+      <DevotionVerseReadModal
+        verseRef={readingCanvasVerse}
+        onClose={() => setReadingCanvasVerse(null)}
+      />
     </main>
   );
 }
