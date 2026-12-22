@@ -13,6 +13,7 @@
   --admin-nav-border: rgba(255, 51, 102, 0.3);
   --logo-bar-color: #ffffff;
   --logo-accent-color: #ffea00;
+  --admin-crown-color: #ffffff;
   --border-subtle: rgba(255, 255, 255, 0.12);
   --surface-elevated: rgba(255, 255, 255, 0.06);
 
@@ -43,6 +44,7 @@ html[data-theme="light"] {
   --bg-dark: #f4f5f7;
   --bg-main: #ffffff;
   --bg-color: #ffffff;
+  --admin-crown-color: #18181b;
   --bg-card: #ffffff;
   --card-bg: #ffffff;
   --nav-bg: rgba(255, 255, 255, 0.96);

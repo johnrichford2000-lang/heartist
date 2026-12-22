@@ -6,7 +6,7 @@
 
 "use client";
 import React, { useState, useEffect, useRef, CSSProperties } from 'react';
-import EmojiPicker, { Theme } from 'emoji-picker-react';
+import EmojiPicker, { Theme, EmojiStyle } from 'emoji-picker-react';
 
 interface Account {
   firstName: string;
@@ -30,12 +30,22 @@ export default function MentionTextarea(props: MentionTextareaProps) {
   const [internalValue, setInternalValue] = useState<string>((props.value as string) || (props.defaultValue as string) || "");
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const [isLightTheme, setIsLightTheme] = useState(false);
 
   useEffect(() => {
     const checkMobile = () => setIsMobile(window.innerWidth <= 600);
+    const syncTheme = () => {
+      setIsLightTheme(document.documentElement.getAttribute("data-theme") === "light");
+    };
     checkMobile();
+    syncTheme();
     window.addEventListener("resize", checkMobile);
-    return () => window.removeEventListener("resize", checkMobile);
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => {
+      window.removeEventListener("resize", checkMobile);
+      observer.disconnect();
+    };
   }, []);
   const emojiPickerRef = useRef<HTMLDivElement>(null);
 
@@ -334,13 +344,27 @@ export default function MentionTextarea(props: MentionTextareaProps) {
               <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(2px)' }} onClick={() => setShowEmojiPicker(false)}></div>
               <div style={{ position: 'relative', zIndex: 1, width: '90vw', maxWidth: '350px' }}>
                 <button onClick={() => setShowEmojiPicker(false)} style={{ position: 'absolute', top: '-40px', right: '0', background: 'transparent', border: 'none', color: 'var(--neon-white)', fontSize: '2rem', cursor: 'pointer', lineHeight: 1 }}>&times;</button>
-                <EmojiPicker onEmojiClick={onEmojiClick} theme={Theme.DARK} width="100%" height={350} hiddenEmojis={["1f595", "1f595-1f3fb", "1f595-1f3fc", "1f595-1f3fd", "1f595-1f3fe", "1f595-1f3ff"]} />
+                <EmojiPicker
+                  onEmojiClick={onEmojiClick}
+                  emojiStyle={EmojiStyle.NATIVE}
+                  theme={isLightTheme ? Theme.LIGHT : Theme.DARK}
+                  width="100%"
+                  height={350}
+                  hiddenEmojis={["1f595", "1f595-1f3fb", "1f595-1f3fc", "1f595-1f3fd", "1f595-1f3fe", "1f595-1f3ff"]}
+                />
               </div>
             </div>,
             document.body
           ) : (
             <div className="emoji-picker-responsive-wrapper">
-              <EmojiPicker onEmojiClick={onEmojiClick} theme={Theme.DARK} width="100%" height={350} hiddenEmojis={["1f595", "1f595-1f3fb", "1f595-1f3fc", "1f595-1f3fd", "1f595-1f3fe", "1f595-1f3ff"]} />
+              <EmojiPicker
+                onEmojiClick={onEmojiClick}
+                emojiStyle={EmojiStyle.NATIVE}
+                theme={isLightTheme ? Theme.LIGHT : Theme.DARK}
+                width="100%"
+                height={350}
+                hiddenEmojis={["1f595", "1f595-1f3fb", "1f595-1f3fc", "1f595-1f3fd", "1f595-1f3fe", "1f595-1f3ff"]}
+              />
             </div>
           )
         )}

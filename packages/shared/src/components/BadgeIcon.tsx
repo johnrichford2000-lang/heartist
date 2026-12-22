@@ -95,7 +95,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
     label: "Admin",
     category: "leadership",
     description: "For official page and community administrators.",
-    color: "#FFFFFF"
+    color: "var(--admin-crown-color, #FFFFFF)"
   }
 ];
 
@@ -251,7 +251,7 @@ export default function BadgeIcon({ badge, size = 16, color, className, style }:
       return (
         <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={strokeColor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} style={{ display: "inline-block", verticalAlign: "middle", ...style }}>
           <rect x="3" y="16" width="18" height="3.5" rx="1.5" fill={strokeColor} />
-          <path d="M3 16L2 7l5.5 4.5L12 3.5l4.5 8L22 7l-1 9H3z" fill={strokeColor + "33"} strokeWidth="2.2" />
+          <path d="M3 16L2 7l5.5 4.5L12 3.5l4.5 8L22 7l-1 9H3z" fill={strokeColor} fillOpacity="0.22" strokeWidth="2.2" />
           <circle cx="2" cy="7" r="2" fill={strokeColor} strokeWidth="0" />
           <circle cx="12" cy="3.5" r="2.2" fill={strokeColor} strokeWidth="0" />
           <circle cx="22" cy="7" r="2" fill={strokeColor} strokeWidth="0" />
@@ -270,6 +270,14 @@ export default function BadgeIcon({ badge, size = 16, color, className, style }:
 
 export function BadgePill({ badge, size = 14 }: { badge: string | null | undefined; size?: number }) {
   const def = getBadgeDefinition(badge);
+  const isCssVarColor = def.color.startsWith("var(");
+  const pillBackground = isCssVarColor
+    ? `color-mix(in srgb, ${def.color} 10%, transparent)`
+    : def.color + "15";
+  const pillBorder = isCssVarColor
+    ? `1px solid color-mix(in srgb, ${def.color} 34%, transparent)`
+    : "1px solid " + def.color + "4d";
+
   return (
     <span
       style={{
@@ -278,8 +286,8 @@ export function BadgePill({ badge, size = 14 }: { badge: string | null | undefin
         gap: "6px",
         padding: "3px 8px",
         borderRadius: "20px",
-        background: def.color + "15",
-        border: "1px solid " + def.color + "4d",
+        background: pillBackground,
+        border: pillBorder,
         color: def.color,
         fontSize: "0.8rem",
         fontWeight: "600",
