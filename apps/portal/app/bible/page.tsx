@@ -749,13 +749,7 @@ export default function BibleReaderPage() {
       {activeTab === "read" && selectedVerse && (
         <div className="bible-floating-bar home-anim-in" role="region" aria-label="Highlight selected verse">
           <div className="bible-floating-row">
-            <strong
-              style={{
-                fontFamily: "var(--font-outfit)",
-                fontSize: "0.92rem",
-                color: "var(--neon-yellow)",
-              }}
-            >
+            <strong className="bible-floating-ref">
               {currentBook.name} {chapter}:{selectedVerse.verse}
             </strong>
             <button
@@ -802,7 +796,7 @@ export default function BibleReaderPage() {
               )}
             </div>
 
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <div className="bible-floating-actions">
               <button
                 type="button"
                 className="bible-font-btn"
