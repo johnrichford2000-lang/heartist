@@ -1,8 +1,10 @@
 /**
  * File: apps/portal/app/page.tsx
- * Purpose: Member Portal Home page displaying the Heartist hero, live Daily Bible
- *          Verse card (OurManna + Bible-API), Tab Bulletin Announcements (All, Camp,
- *          Pinned, Updates), and featured community posts.
+ * Purpose: Member Portal Home page displaying the Heartist hero, personalized Greeting
+ *          and real /devotion-synced Devotion Streak, interactive Daily Bible Verse card
+ *          (IG-style Amen heart burst, Copy Verse, Write Reflection), Tab Bulletin
+ *          Announcements, interactive Heart Check mood widget, Live Ministry Pulse,
+ *          auto-cycling Exhibit highlights, and Explore Ministry action list.
  * Parent / Consumers: Mounted inside apps/portal/app/layout.tsx at route `/`.
  */
 
@@ -12,10 +14,13 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import HeartistLogo from "@/components/HeartistLogo";
 import GlobalBottomNav from "@/components/GlobalBottomNav";
-import { fetchAnnouncements, fetchSystemSetting } from "@/lib/fusionSync";
+import { fetchAnnouncements, fetchSystemSetting, saveSystemSetting } from "@/lib/fusionSync";
+import { fetchUserDevotions } from "@/lib/devotionSync";
+import { DevotionStreakData, fetchUserStreak, getLocalDateString } from "@/lib/devotionStreakSync";
+import { formatCapitalizedName } from "@/utils/formatName";
 import { formatTimeAgo } from "@/lib/timeAgo";
 import {
   DailyDevotionData,
@@ -26,6 +31,14 @@ import {
   MainAnnouncementsSkeleton,
   MainHighlightsSkeleton,
 } from "@/components/PortalSkeletons";
+import {
+  GreetingStreakBanner,
+  IgHeartButton,
+  HeartCheckWidget,
+  LiveMinistryPulse,
+  LatestCanvasPostPreview,
+} from "@/components/MainInteractiveWidgets";
+import { playTap, playChime, playPulseSwitch } from "@/lib/uiSound";
 
 export default function Home() {
   const router = useRouter();
@@ -49,6 +62,76 @@ export default function Home() {
   const [showAllAnns, setShowAllAnns] = useState(false);
   const [expandedAnnIds, setExpandedAnnIds] = useState<(string | number)[]>([]);
   const [isHomeLoading, setIsHomeLoading] = useState(true);
+
+  // Interactive Home Widget States (Real Streak, Daily Amen, Live Pulse, Exhibit Cycler)
+  const [streakData, setStreakData] = useState<DevotionStreakData | null>(null);
+  const [dailyAmenUsers, setDailyAmenUsers] = useState<string[]>([]);
+  const [verseCopied, setVerseCopied] = useState(false);
+  const [answeredPrayersCount, setAnsweredPrayersCount] = useState(0);
+  const [activePrayersCount, setActivePrayersCount] = useState(0);
+  const [latestCanvasPost, setLatestCanvasPost] = useState<LatestCanvasPostPreview | null>(null);
+  const [fusionDaysToGo, setFusionDaysToGo] = useState<number | null>(null);
+  const [exhibitSlideIdx, setExhibitSlideIdx] = useState(0);
+  const isAmenSyncingRef = useRef(false);
+
+  // Shared login gate for interactive navigation links on the Main page
+  const requireAuthNavigate = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (!localStorage.getItem("isHeartistLoggedIn")) {
+      e.preventDefault();
+      window.location.href = "/login";
+    }
+  };
+
+  // Deterministic member identity key for idempotent daily Amen deduplication
+  const memberAmenKey = activeUser
+    ? String(activeUser.id || activeUser.email || activeUser.firstName || "").trim().toLowerCase()
+    : "";
+  const hasUserAmenedToday = Boolean(memberAmenKey && dailyAmenUsers.includes(memberAmenKey));
+
+  // Idempotent daily verse Amen toggle backed by Supabase system_settings
+  const handleToggleDailyAmen = async () => {
+    if (!localStorage.getItem("isHeartistLoggedIn") || !memberAmenKey) {
+      window.location.href = "/login";
+      return;
+    }
+    if (isAmenSyncingRef.current) return;
+    isAmenSyncingRef.current = true;
+
+    const todayKey = getLocalDateString();
+    const settingId = `dailyVerseAmens_${todayKey}`;
+    const alreadyAmened = dailyAmenUsers.includes(memberAmenKey);
+    const optimisticUsers = alreadyAmened
+      ? dailyAmenUsers.filter((id) => id !== memberAmenKey)
+      : Array.from(new Set([...dailyAmenUsers, memberAmenKey]));
+
+    setDailyAmenUsers(optimisticUsers);
+    try {
+      const latestRemote = await fetchSystemSetting(settingId);
+      const baseList: string[] = Array.isArray(latestRemote) ? latestRemote : [];
+      const merged = alreadyAmened
+        ? baseList.filter((id) => id !== memberAmenKey)
+        : Array.from(new Set([...baseList, memberAmenKey]));
+      setDailyAmenUsers(merged);
+      await saveSystemSetting(settingId, merged);
+    } catch (err) {
+      console.error("Failed to persist daily verse Amen:", err);
+    } finally {
+      isAmenSyncingRef.current = false;
+    }
+  };
+
+  // One-tap Copy Verse handler with confirmation chime
+  const handleCopyDailyVerse = async () => {
+    const shareText = `${dailyDevotion.text}\n— ${dailyDevotion.verse}\n(Heartist Portal Daily Devotion)`;
+    try {
+      await navigator.clipboard.writeText(shareText);
+    } catch {
+      // Fallback for restricted clipboard contexts
+    }
+    playChime(0);
+    setVerseCopied(true);
+    setTimeout(() => setVerseCopied(false), 1800);
+  };
 
   const markAnnouncementsRead = () => {
     if (!hasUnread) return;
@@ -89,7 +172,13 @@ export default function Home() {
       performGlobalCleanup();
 
       const userStr = localStorage.getItem("activeUser");
-      if (userStr) setActiveUser(JSON.parse(userStr));
+      let parsedActiveUser: any = null;
+      if (userStr) {
+        try {
+          parsedActiveUser = JSON.parse(userStr);
+          setActiveUser(parsedActiveUser);
+        } catch {}
+      }
       
       let isAnnUnread = false;
       
@@ -117,6 +206,7 @@ export default function Home() {
             const now = new Date();
             const diffTime = target.getTime() - now.getTime();
             const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            setFusionDaysToGo(diffDays >= -5 ? diffDays : null);
             if (diffDays >= -5 && diffDays <= 7) {
               setFusionCountdownDays(diffDays);
             } else {
@@ -163,6 +253,58 @@ export default function Home() {
         setExhibitPhotos(photos);
       }
 
+      // Load live community telemetry in parallel: real devotion streak, daily Amens, prayers, and latest Canvas post
+      try {
+        const todayKey = getLocalDateString();
+        const [amenRemote, prayersRes, latestPostRes] = await Promise.all([
+          fetchSystemSetting(`dailyVerseAmens_${todayKey}`),
+          supabase.from("prayers").select("id, status").neq("status", "trashed"),
+          supabase
+            .from("posts")
+            .select("id, author_name, content, created_at, likes")
+            .neq("status", "trashed")
+            .order("created_at", { ascending: false })
+            .limit(1),
+        ]);
+
+        if (Array.isArray(amenRemote)) {
+          setDailyAmenUsers(amenRemote);
+        } else {
+          setDailyAmenUsers([]);
+        }
+
+        if (prayersRes.data) {
+          const answered = prayersRes.data.filter((p: any) => p.status === "answered").length;
+          const active = prayersRes.data.filter((p: any) => p.status === "active").length;
+          setAnsweredPrayersCount(answered);
+          setActivePrayersCount(active);
+        }
+
+        if (latestPostRes.data && latestPostRes.data.length > 0) {
+          const topPost: any = latestPostRes.data[0];
+          const rawLikes = Array.isArray(topPost.likes) ? topPost.likes.length : 0;
+          setLatestCanvasPost({
+            id: topPost.id,
+            authorName: topPost.author_name ? formatCapitalizedName(topPost.author_name) : "Heartist Member",
+            content: topPost.content || "Shared a new post on Canvas.",
+            createdAt: topPost.created_at || "",
+            reactionsCount: rawLikes,
+          });
+        } else {
+          setLatestCanvasPost(null);
+        }
+
+        // Sync authentic Devotion Streak directly from /devotion storage
+        const memberId = parsedActiveUser?.id || parsedActiveUser?.supabase_id;
+        if (memberId) {
+          const devotionHistory = await fetchUserDevotions(String(memberId));
+          const evaluatedStreak = await fetchUserStreak(String(memberId), devotionHistory);
+          setStreakData(evaluatedStreak);
+        }
+      } catch (telemetryErr) {
+        console.error("Failed to load interactive home telemetry:", telemetryErr);
+      }
+
       setHasUnread(isAnnUnread || isRegUnread);
       setIsHomeLoading(false);
     };
@@ -173,6 +315,12 @@ export default function Home() {
         loadData();
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'system_settings' }, () => {
+        loadData();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'prayers' }, () => {
+        loadData();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, () => {
         loadData();
       })
       .on('broadcast', { event: 'announcement_updated' }, () => {
@@ -212,6 +360,19 @@ export default function Home() {
     };
   }, []);
 
+  // Auto-cycle Exhibit highlight thumbnail smoothly when multiple photos are available
+  useEffect(() => {
+    if (exhibitPhotos.length <= 1) {
+      setExhibitSlideIdx(0);
+      return;
+    }
+    const maxSlides = Math.min(exhibitPhotos.length, 5);
+    const timer = setInterval(() => {
+      setExhibitSlideIdx((prev) => (prev + 1) % maxSlides);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [exhibitPhotos.length]);
+
   return (
     <>
       <style dangerouslySetInnerHTML={{__html: `
@@ -240,7 +401,7 @@ export default function Home() {
         }
       `}} />
       <main className="main-container" style={{ paddingBottom: "100px" }}>
-      <header style={{ marginBottom: "30px", textAlign: "center" }}>
+      <header style={{ marginBottom: "24px", textAlign: "center" }}>
         <HeartistLogo className="animated-glow-text" width={50} height={50} />
         <h1 
           className="header-title glow-text-yellow" 
@@ -253,8 +414,16 @@ export default function Home() {
         </h2>
       </header>
 
-      {/* Daily Devotion Widget */}
-      <div style={{ maxWidth: "800px", margin: "0 auto", padding: "25px", background: "rgba(255, 234, 0, 0.05)", border: "1px solid var(--neon-yellow)", borderRadius: "15px", marginBottom: "40px", boxShadow: "0 0 15px rgba(255, 234, 0, 0.1)" }}>
+      {/* 1. Personalized Greeting & Authentic Devotion Streak Banner (Synced with /devotion) */}
+      <GreetingStreakBanner
+        activeUser={activeUser}
+        streakData={streakData}
+        isLoading={isHomeLoading}
+        onRequireAuthNavigate={requireAuthNavigate}
+      />
+
+      {/* 2. Interactive Daily Devotion Widget (IG Heart Amen Burst + Copy Verse + Write Reflection SFX) */}
+      <div className="home-anim-in" style={{ maxWidth: "800px", width: "100%", margin: "0 auto", padding: "25px", background: "rgba(255, 234, 0, 0.05)", border: "1px solid var(--neon-yellow)", borderRadius: "15px", marginBottom: "32px", boxShadow: "0 0 15px rgba(255, 234, 0, 0.1)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "15px", flexWrap: "wrap", gap: "10px" }}>
           <h2 className="glow-text-yellow" style={{ fontFamily: "var(--font-outfit)", margin: 0, fontSize: "1.5rem", color: "var(--sunflower-yellow)" }}>Daily Devotion</h2>
           <span style={{ color: "var(--canary-yellow)", fontSize: "0.9rem", fontFamily: "var(--font-outfit)", fontStyle: "italic" }}>
@@ -264,28 +433,69 @@ export default function Home() {
         <p style={{ color: "var(--neon-white)", fontSize: "1.15rem", fontStyle: "italic", marginBottom: "10px", lineHeight: "1.5" }}>
           {dailyDevotion.text}
         </p>
-        <p style={{ color: "var(--lemon-yellow)", fontSize: "1rem", fontWeight: "bold", marginBottom: "20px", fontFamily: "var(--font-outfit)" }}>
+        <p style={{ color: "var(--lemon-yellow)", fontSize: "1rem", fontWeight: "bold", marginBottom: "14px", fontFamily: "var(--font-outfit)" }}>
           - {dailyDevotion.verse}
         </p>
-        <div style={{ borderTop: "1px solid rgba(255,255,255,0.1)", paddingTop: "15px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "15px" }}>
-          <p style={{ color: "var(--neon-white)", fontSize: "0.95rem", lineHeight: "1.6", fontFamily: "var(--font-outfit)", flex: 1, minWidth: "200px" }}>
-            <strong style={{ color: "var(--amber-yellow)" }}>Reflection:</strong> {dailyDevotion.reflection}
-          </p>
-            <Link 
-              href="/devotion" 
-              onClick={(e) => {
-                if (!localStorage.getItem("isHeartistLoggedIn")) {
-                  e.preventDefault();
-                  window.location.href = "/login";
-                  return;
-                }
-              }}
-              style={{ padding: "8px 20px", background: "var(--neon-yellow)", color: "black", borderRadius: "8px", textDecoration: "none", fontWeight: "bold", fontFamily: "var(--font-outfit)", transition: "all 0.3s" }}
+        <p style={{ color: "var(--neon-white)", fontSize: "0.95rem", lineHeight: "1.6", fontFamily: "var(--font-outfit)", margin: 0 }}>
+          <strong style={{ color: "var(--amber-yellow)" }}>Reflection:</strong> {dailyDevotion.reflection}
+        </p>
+
+        {/* Interactive Toolbar: IG Heart Amen, Copy Verse, and Write Reflection */}
+        <div className="home-devotion-actions">
+          <div className="home-devotion-btn-group">
+            <IgHeartButton
+              active={hasUserAmenedToday}
+              label={hasUserAmenedToday ? "Amen'd" : "Amen"}
+              count={dailyAmenUsers.length}
+              onToggle={handleToggleDailyAmen}
+              ariaLabel="Say Amen to today's daily devotion"
+            />
+            <button
+              type="button"
+              onClick={handleCopyDailyVerse}
+              className="home-copy-verse-btn"
+              data-copied={verseCopied ? "true" : "false"}
             >
-              Write Reflection
-            </Link>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                {verseCopied ? (
+                  <polyline points="20 6 9 17 4 12" />
+                ) : (
+                  <>
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                  </>
+                )}
+              </svg>
+              <span>{verseCopied ? "Copied!" : "Copy Verse"}</span>
+            </button>
           </div>
+
+          <Link
+            href="/devotion"
+            onClick={(e) => {
+              playTap();
+              requireAuthNavigate(e);
+            }}
+            className="home-streak-cta"
+          >
+            Write Reflection
+          </Link>
         </div>
+      </div>
+
+      {/* 3. Interactive "How's Your Heart Today?" Spiritual Check-in Widget */}
+      <HeartCheckWidget onRequireAuthNavigate={requireAuthNavigate} />
+
+      {/* 4. Interactive Live Ministry Pulse & Latest on Canvas Preview */}
+      <LiveMinistryPulse
+        fusionDaysRemaining={fusionDaysToGo}
+        activePrayersCount={activePrayersCount}
+        answeredPrayersCount={answeredPrayersCount}
+        exhibitCount={exhibitPhotos.length}
+        latestPost={latestCanvasPost}
+        isLoading={isHomeLoading}
+        onRequireAuthNavigate={requireAuthNavigate}
+      />
 
       {/* Modern Tab Bulletin Announcements */}
       {(() => {
@@ -513,6 +723,7 @@ export default function Home() {
                     className="ann-tab-pill"
                     onClick={(e) => {
                       e.stopPropagation();
+                      playPulseSwitch();
                       setAnnFilterTab(tab);
                       setShowAllAnns(false);
                     }}
@@ -817,52 +1028,75 @@ export default function Home() {
           <h2 className="portal-action-heading">Highlights</h2>
         </div>
 
-        {/* Compact Exhibit Gallery Media Row (Square Portrait-Safe Thumbnail) */}
-        <Link
-          href={
-            exhibitPhotos.length > 0
-              ? `/fusion/memories?camp=${encodeURIComponent(exhibitPhotos[0].camp)}&day=${encodeURIComponent(exhibitPhotos[0].day)}&category=${encodeURIComponent(exhibitPhotos[0].category)}`
-              : "/fusion/memories"
-          }
-          onClick={(e) => {
-            if (!localStorage.getItem("isHeartistLoggedIn")) {
-              e.preventDefault();
-              window.location.href = "/login";
-              return;
-            }
-          }}
-          className="portal-exhibit-card"
-        >
-          <div className="portal-exhibit-thumb">
-            <img
-              src={
-                exhibitPhotos.length > 0
-                  ? exhibitPhotos[0].url
-                  : "https://images.unsplash.com/photo-1523580494863-6f3031224c94?q=80&w=500&auto=format&fit=crop"
+        {/* Compact Exhibit Gallery Media Row (Interactive Auto-Cycling Photo Preview) */}
+        {(() => {
+          const previewPool = exhibitPhotos.slice(0, 5);
+          const activeExhibit = previewPool[exhibitSlideIdx] || exhibitPhotos[0] || null;
+          return (
+            <Link
+              href={
+                activeExhibit
+                  ? `/fusion/memories?camp=${encodeURIComponent(activeExhibit.camp)}&day=${encodeURIComponent(activeExhibit.day)}&category=${encodeURIComponent(activeExhibit.category)}`
+                  : "/fusion/memories"
               }
-              alt="The Exhibit"
-            />
-          </div>
-          <div className="portal-exhibit-meta">
-            <span className="portal-exhibit-tag">Gallery</span>
-            <h3 className="portal-exhibit-title">The Exhibit</h3>
-            <p className="portal-exhibit-sub">
-              {exhibitPhotos.length} {exhibitPhotos.length === 1 ? "moment" : "moments"} captured
-            </p>
-          </div>
-          <span className="portal-exhibit-open">Open</span>
-        </Link>
+              onClick={(e) => {
+                playTap();
+                requireAuthNavigate(e);
+              }}
+              className="portal-exhibit-card"
+            >
+              <div className="portal-exhibit-thumb">
+                <img
+                  key={activeExhibit?.url || "fallback-exhibit"}
+                  src={
+                    activeExhibit
+                      ? activeExhibit.url
+                      : "https://images.unsplash.com/photo-1523580494863-6f3031224c94?q=80&w=500&auto=format&fit=crop"
+                  }
+                  alt="The Exhibit"
+                  className="home-anim-in"
+                />
+              </div>
+              <div className="portal-exhibit-meta">
+                <span className="portal-exhibit-tag">
+                  {activeExhibit?.category ? `Gallery · ${activeExhibit.category}` : "Gallery"}
+                </span>
+                <h3 className="portal-exhibit-title">The Exhibit</h3>
+                <p className="portal-exhibit-sub">
+                  {exhibitPhotos.length} {exhibitPhotos.length === 1 ? "moment" : "moments"} captured
+                </p>
+                {previewPool.length > 1 && (
+                  <div className="exhibit-controls-row" role="group" aria-label="Switch exhibit preview photo">
+                    {previewPool.map((photo, idx) => (
+                      <button
+                        key={photo.id || idx}
+                        type="button"
+                        className="exhibit-dot-btn"
+                        data-active={idx === exhibitSlideIdx ? "true" : "false"}
+                        aria-label={`Preview exhibit photo ${idx + 1}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          playPulseSwitch();
+                          setExhibitSlideIdx(idx);
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+              <span className="portal-exhibit-open">Open</span>
+            </Link>
+          );
+        })()}
 
-        {/* Two Balanced Mini Highlight Tiles */}
+        {/* Two Balanced Mini Highlight Tiles (Live Supabase Answered Prayer Count) */}
         <div className="portal-highlights-grid">
           <Link
             href="/joint"
             onClick={(e) => {
-              if (!localStorage.getItem("isHeartistLoggedIn")) {
-                e.preventDefault();
-                window.location.href = "/login";
-                return;
-              }
+              playTap();
+              requireAuthNavigate(e);
             }}
             className="portal-highlight-tile"
           >
@@ -880,11 +1114,8 @@ export default function Home() {
           <Link
             href="/prayer"
             onClick={(e) => {
-              if (!localStorage.getItem("isHeartistLoggedIn")) {
-                e.preventDefault();
-                window.location.href = "/login";
-                return;
-              }
+              playTap();
+              requireAuthNavigate(e);
             }}
             className="portal-highlight-tile"
           >
@@ -894,8 +1125,8 @@ export default function Home() {
               </svg>
             </span>
             <div style={{ minWidth: 0 }}>
-              <h3 className="portal-highlight-tile-title">12 Answered</h3>
-              <p className="portal-highlight-tile-sub">Prayers</p>
+              <h3 className="portal-highlight-tile-title">{answeredPrayersCount} Answered</h3>
+              <p className="portal-highlight-tile-sub">Live Prayers</p>
             </div>
           </Link>
         </div>
@@ -912,11 +1143,8 @@ export default function Home() {
         <Link
           href="/community"
           onClick={(e) => {
-            if (!localStorage.getItem("isHeartistLoggedIn")) {
-              e.preventDefault();
-              window.location.href = "/login";
-              return;
-            }
+            playTap();
+            requireAuthNavigate(e);
           }}
           className="portal-action-row"
         >
@@ -943,11 +1171,8 @@ export default function Home() {
         <Link
           href="/fusion"
           onClick={(e) => {
-            if (!localStorage.getItem("isHeartistLoggedIn")) {
-              e.preventDefault();
-              window.location.href = "/login";
-              return;
-            }
+            playTap();
+            requireAuthNavigate(e);
           }}
           className="portal-action-row"
         >
@@ -978,11 +1203,8 @@ export default function Home() {
         <Link
           href="/joint"
           onClick={(e) => {
-            if (!localStorage.getItem("isHeartistLoggedIn")) {
-              e.preventDefault();
-              window.location.href = "/login";
-              return;
-            }
+            playTap();
+            requireAuthNavigate(e);
           }}
           className="portal-action-row"
         >
@@ -1009,11 +1231,8 @@ export default function Home() {
         <Link
           href="/prayer"
           onClick={(e) => {
-            if (!localStorage.getItem("isHeartistLoggedIn")) {
-              e.preventDefault();
-              window.location.href = "/login";
-              return;
-            }
+            playTap();
+            requireAuthNavigate(e);
           }}
           className="portal-action-row"
         >
@@ -1044,11 +1263,8 @@ export default function Home() {
         <Link
           href="/get-involved"
           onClick={(e) => {
-            if (!localStorage.getItem("isHeartistLoggedIn")) {
-              e.preventDefault();
-              window.location.href = "/login";
-              return;
-            }
+            playTap();
+            requireAuthNavigate(e);
           }}
           className="portal-action-row"
           data-featured="true"
