@@ -489,13 +489,60 @@ export default function BibleReaderPage() {
             </div>
           ) : (
             <article className="bible-reading-card home-anim-in">
-              <div className="bible-chapter-heading">
-                <h2 className="bible-chapter-title">
-                  {currentBook.name} {chapter}
-                </h2>
-                <span className="bible-chapter-trans">
-                  {BIBLE_TRANSLATIONS.find((t) => t.code === translation)?.fullName || translation}
-                </span>
+              {/* Top Centered Chapter Header with Left/Right Prev & Next Arrows */}
+              <div className="bible-chapter-heading-centered">
+                <button
+                  type="button"
+                  disabled={!hasPrevChapter}
+                  onClick={goPrevChapter}
+                  aria-label="Previous chapter"
+                  className="bible-header-arrow-btn"
+                >
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <polyline points="15 18 9 12 15 6" />
+                  </svg>
+                </button>
+
+                <div className="bible-chapter-center-meta">
+                  <h2 className="bible-chapter-title">
+                    {currentBook.name} {chapter}
+                  </h2>
+                  <span className="bible-chapter-trans">
+                    {BIBLE_TRANSLATIONS.find((t) => t.code === translation)?.fullName || translation}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={!hasNextChapter}
+                  onClick={goNextChapter}
+                  aria-label="Next chapter"
+                  className="bible-header-arrow-btn"
+                >
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                </button>
               </div>
 
               <div className="bible-verses-list">
@@ -532,33 +579,19 @@ export default function BibleReaderPage() {
                 })}
               </div>
 
-              {/* Previous / Next Chapter Footer */}
-              <div className="bible-chapter-nav">
-                <button
-                  type="button"
-                  disabled={!hasPrevChapter}
-                  onClick={goPrevChapter}
-                  className="bible-chapter-nav-btn"
-                >
-                  Previous Chapter
-                </button>
-                <span
-                  style={{
-                    fontSize: "0.8rem",
-                    color: "var(--text-muted)",
-                    fontFamily: "var(--font-outfit)",
-                  }}
-                >
-                  Ch. {chapter} / {currentBook.chapters}
-                </span>
-                <button
-                  type="button"
-                  disabled={!hasNextChapter}
-                  onClick={goNextChapter}
-                  className="bible-chapter-nav-btn"
-                >
-                  Next Chapter
-                </button>
+              {/* Compact Chapter Counter Footer (Prev/Next arrows live in the top header) */}
+              <div
+                style={{
+                  textAlign: "center",
+                  marginTop: "18px",
+                  paddingTop: "12px",
+                  borderTop: "1px solid rgba(255, 255, 255, 0.08)",
+                  fontSize: "0.78rem",
+                  color: "var(--text-muted)",
+                  fontFamily: "var(--font-outfit)",
+                }}
+              >
+                {currentBook.name} · Chapter {chapter} of {currentBook.chapters}
               </div>
             </article>
           )}

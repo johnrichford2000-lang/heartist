@@ -5000,6 +5000,56 @@ html[data-theme="light"] .canvas-heart-filled {
   box-sizing: border-box;
 }
 
+.bible-chapter-heading-centered {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 4px 14px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.bible-chapter-center-meta {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.bible-header-arrow-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: var(--neon-white);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.15s ease, border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+}
+
+.bible-header-arrow-btn:hover:not(:disabled) {
+  border-color: var(--neon-yellow);
+  color: var(--neon-yellow);
+  background: rgba(255, 234, 0, 0.12);
+}
+
+.bible-header-arrow-btn:active:not(:disabled) {
+  transform: scale(0.93);
+}
+
+.bible-header-arrow-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
 .bible-chapter-heading {
   display: flex;
   align-items: baseline;
@@ -5296,12 +5346,18 @@ html[data-theme="light"] .bible-chapter-cell {
 
 html[data-theme="light"] .bible-translation-select,
 html[data-theme="light"] .bible-font-btn,
+html[data-theme="light"] .bible-header-arrow-btn,
 html[data-theme="light"] .bible-chapter-nav-btn,
 html[data-theme="light"] .bible-book-btn,
 html[data-theme="light"] .bible-chapter-cell,
 html[data-theme="light"] .bible-tab-btn {
   background: #f4f4f5;
   border-color: rgba(24, 24, 27, 0.14);
+  color: #18181b;
+}
+
+html[data-theme="light"] .bible-chapter-heading-centered {
+  border-bottom-color: rgba(24, 24, 27, 0.1);
 }
 
 html[data-theme="light"] .bible-translation-select option {

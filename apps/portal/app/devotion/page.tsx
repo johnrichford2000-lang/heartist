@@ -11,8 +11,14 @@ import {
   saveUserDevotion, 
   deleteUserDevotion,
   formatDevotionDate,
-  DevotionEntry 
+  DevotionEntry,
+  DevotionAttachedVerse
 } from "@/lib/devotionSync";
+import {
+  DevotionVersePickerModal,
+  DevotionVerseReadModal,
+} from "@/components/DevotionVersePickerModal";
+import { playTap, playPulseSwitch } from "@/lib/uiSound";
 import { 
   DevotionStreakData, 
   fetchUserStreak, 
@@ -770,6 +776,11 @@ export default function DevotionPage() {
   const [deletingEntry, setDeletingEntry] = useState<DevotionEntry | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  // Built-in Bible Verse Picker & Supporting Verse Chips state
+  const [attachedVerses, setAttachedVerses] = useState<DevotionAttachedVerse[]>([]);
+  const [isVersePickerOpen, setIsVersePickerOpen] = useState(false);
+  const [readingVerseRef, setReadingVerseRef] = useState<DevotionAttachedVerse | null>(null);
+
   const [streakData, setStreakData] = useState<DevotionStreakData>({
     currentStreak: 0,
     lastDevotionDate: "",
@@ -937,13 +948,16 @@ export default function DevotionPage() {
     }
   };
 
-  const hasContent = checkHasUserContent(selectedMethod, methodInputs, dailyDevotion) || Boolean(reflectionImage);
+  const hasContent =
+    checkHasUserContent(selectedMethod, methodInputs, dailyDevotion) ||
+    Boolean(reflectionImage) ||
+    attachedVerses.length > 0;
 
   const handleSave = async () => {
     if (!hasContent || !currentUser || isSaving) return;
 
     const combinedText = buildCombinedText(selectedMethod, methodInputs, reflectionQuoteInput);
-    if (!combinedText.trim() && !reflectionImage) return;
+    if (!combinedText.trim() && !reflectionImage && attachedVerses.length === 0) return;
 
     setIsSaving(true);
     const targetDate = editingDate || currentDate;
@@ -956,7 +970,8 @@ export default function DevotionPage() {
       titleToSave, 
       selectedMethod,
       editingEntryId,
-      reflectionImage
+      reflectionImage,
+      attachedVerses
     );
     if (ok) {
       const updated = await fetchUserDevotions(currentUser.id);
@@ -975,6 +990,7 @@ export default function DevotionPage() {
       setReflectionQuoteInput(dailyDevotion.reflection);
       setReflectionImage(null);
       setReflectionFormat("text");
+      setAttachedVerses([]);
       setTimeout(() => setIsSaved(false), 2500);
     }
     setIsSaving(false);
@@ -986,6 +1002,7 @@ export default function DevotionPage() {
     setEditingDate(entry.date);
     setJournalTitle(entry.title !== entry.date ? entry.title : "");
     setSelectedMethod(m);
+    setAttachedVerses(Array.isArray(entry.verses) ? entry.verses : []);
 
     if (entry.image) {
       setReflectionImage(entry.image);
@@ -1011,6 +1028,7 @@ export default function DevotionPage() {
     setReflectionQuoteInput(dailyDevotion.reflection);
     setReflectionImage(null);
     setReflectionFormat("text");
+    setAttachedVerses([]);
   };
 
   const confirmDelete = async () => {
@@ -1544,6 +1562,142 @@ export default function DevotionPage() {
                 />
               </div>
 
+              {/* Built-in Supporting Bible Verses Toolbar & Removable Chips */}
+              <div
+                style={{
+                  marginBottom: "16px",
+                  paddingBottom: "14px",
+                  borderBottom: "1px dashed rgba(255, 255, 255, 0.12)",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "10px",
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    flexWrap: "wrap",
+                    gap: "10px",
+                  }}
+                >
+                  <span
+                    style={{
+                      color: "var(--neon-yellow)",
+                      fontWeight: 700,
+                      fontSize: "0.86rem",
+                      fontFamily: "var(--font-outfit)",
+                      letterSpacing: "0.3px",
+                    }}
+                  >
+                    Supporting Verses
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playTap();
+                      setIsVersePickerOpen(true);
+                    }}
+                    className="bible-book-trigger"
+                    style={{ padding: "6px 12px", fontSize: "0.8rem", borderRadius: "999px" }}
+                  >
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                      <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+                    </svg>
+                    <span>+ Add Verse</span>
+                  </button>
+                </div>
+
+                {attachedVerses.length > 0 && (
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                    {attachedVerses.map((vItem) => (
+                      <span
+                        key={vItem.id}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "7px",
+                          padding: "5px 11px",
+                          borderRadius: "999px",
+                          background: "rgba(255, 234, 0, 0.14)",
+                          border: "1px solid var(--neon-yellow)",
+                          color: "var(--neon-yellow)",
+                          fontFamily: "var(--font-outfit)",
+                          fontSize: "0.82rem",
+                          fontWeight: 700,
+                        }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playPulseSwitch();
+                            setReadingVerseRef(vItem);
+                          }}
+                          style={{
+                            background: "transparent",
+                            border: "none",
+                            color: "inherit",
+                            font: "inherit",
+                            cursor: "pointer",
+                            padding: 0,
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "5px",
+                          }}
+                          title="Tap to read full verses"
+                        >
+                          <svg
+                            width="12"
+                            height="12"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.3"
+                            aria-hidden="true"
+                          >
+                            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+                          </svg>
+                          <span>{vItem.reference}</span>
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Remove ${vItem.reference}`}
+                          onClick={() => {
+                            playPulseSwitch();
+                            setAttachedVerses((prev) => prev.filter((item) => item.id !== vItem.id));
+                          }}
+                          style={{
+                            background: "transparent",
+                            border: "none",
+                            color: "inherit",
+                            fontWeight: 900,
+                            fontSize: "0.95rem",
+                            lineHeight: 1,
+                            cursor: "pointer",
+                            padding: "0 2px",
+                          }}
+                        >
+                          &times;
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               {activeMethodObj.value === "default" ? (
                 <div>
                   {/* Format Selector: Text vs Picture */}
@@ -2072,6 +2226,20 @@ export default function DevotionPage() {
                             Photo
                           </span>
                         )}
+                        {entry.verses && entry.verses.length > 0 && (
+                          <span style={{
+                            fontSize: "0.75rem",
+                            color: "var(--neon-yellow)",
+                            background: "rgba(255, 234, 0, 0.12)",
+                            padding: "2px 8px",
+                            borderRadius: "8px",
+                            border: "1px solid rgba(255, 234, 0, 0.3)",
+                            fontWeight: "bold",
+                            fontFamily: "var(--font-outfit)"
+                          }}>
+                            {entry.verses.length} {entry.verses.length === 1 ? "Verse" : "Verses"}
+                          </span>
+                        )}
                       </div>
 
                       {/* Right side: Action Buttons (only visible when expanded) & Expand Arrow */}
@@ -2139,6 +2307,51 @@ export default function DevotionPage() {
                         paddingTop: "14px", 
                         borderTop: "1px solid rgba(255, 255, 255, 0.1)" 
                       }}>
+                        {entry.verses && entry.verses.length > 0 && (
+                          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: "14px" }}>
+                            {entry.verses.map((vItem) => (
+                              <button
+                                key={vItem.id}
+                                type="button"
+                                onClick={() => {
+                                  playPulseSwitch();
+                                  setReadingVerseRef(vItem);
+                                }}
+                                style={{
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: "6px",
+                                  padding: "5px 11px",
+                                  borderRadius: "999px",
+                                  background: "rgba(255, 234, 0, 0.14)",
+                                  border: "1px solid rgba(255, 234, 0, 0.45)",
+                                  color: "var(--neon-yellow)",
+                                  fontFamily: "var(--font-outfit)",
+                                  fontSize: "0.82rem",
+                                  fontWeight: 700,
+                                  cursor: "pointer",
+                                }}
+                                title="Tap to read full verses"
+                              >
+                                <svg
+                                  width="12"
+                                  height="12"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="2.3"
+                                  aria-hidden="true"
+                                >
+                                  <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                                  <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+                                </svg>
+                                <span>
+                                  {vItem.reference} ({vItem.translation})
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
                         {entry.image && (
                           <div style={{ marginBottom: entry.text && entry.text !== "(Photo Reflection)" ? "14px" : "0" }}>
                             <img 
@@ -2259,6 +2472,18 @@ export default function DevotionPage() {
           </div>
         </div>
       )}
+      {/* Built-in Bible Verse Picker Modal & Read Verse Popup */}
+      <DevotionVersePickerModal
+        isOpen={isVersePickerOpen}
+        onClose={() => setIsVersePickerOpen(false)}
+        onInsertVerse={(newVerse) => {
+          setAttachedVerses((prev) => [...prev, newVerse]);
+        }}
+      />
+      <DevotionVerseReadModal
+        verseRef={readingVerseRef}
+        onClose={() => setReadingVerseRef(null)}
+      />
     </main>
   );
 }

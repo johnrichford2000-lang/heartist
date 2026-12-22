@@ -6,6 +6,20 @@
 
 import { supabase } from "./supabase";
 
+export interface DevotionAttachedVerse {
+  id: string;
+  bookId: number;
+  bookName: string;
+  chapter: number;
+  startVerse: number;
+  endVerse: number;
+  translation: string;
+  /** Formatted short reference such as "Genesis 1:1-7" or "John 3:16". */
+  reference: string;
+  /** Snapshot of the selected numbered verses so they can be read offline in Journal history. */
+  verses: Array<{ verse: number; text: string }>;
+}
+
 export interface DevotionEntry {
   id: string;
   title: string;
@@ -14,6 +28,8 @@ export interface DevotionEntry {
   method?: string;
   timestamp?: number;
   image?: string;
+  /** Optional supporting Bible verses attached via the built-in Devotion Bible Verse Picker. */
+  verses?: DevotionAttachedVerse[];
 }
 
 const MONTH_NAMES = [
@@ -109,7 +125,8 @@ export async function fetchUserDevotions(userId: string): Promise<DevotionEntry[
         text: item.text || "",
         method: item.method || "default",
         timestamp: item.timestamp || (item.date ? new Date(item.date).getTime() : Date.now()),
-        image: item.image || undefined
+        image: item.image || undefined,
+        verses: Array.isArray(item.verses) ? item.verses : undefined
       }));
 
       const { updatedList, hasChanges } = await pruneExpiredDevotionImages(rawList);
@@ -176,9 +193,11 @@ export async function saveUserDevotion(
   title?: string,
   method: string = "default",
   entryId?: string | null,
-  image?: string | null
+  image?: string | null,
+  verses?: DevotionAttachedVerse[]
 ): Promise<boolean> {
-  if (!userId || (!text.trim() && !image)) return false;
+  const hasVerses = Boolean(verses && verses.length > 0);
+  if (!userId || (!text.trim() && !image && !hasVerses)) return false;
 
   const formattedDate = formatDevotionDate(date);
   const finalTitle = title?.trim() ? title.trim() : formattedDate;
@@ -228,11 +247,21 @@ export async function saveUserDevotion(
           text: text || (finalImageUrl ? "(Photo Reflection)" : ""),
           method,
           timestamp: now,
-          image: image !== undefined ? (finalImageUrl || undefined) : updatedList[index].image
+          image: image !== undefined ? (finalImageUrl || undefined) : updatedList[index].image,
+          verses: verses !== undefined ? (verses.length > 0 ? verses : undefined) : updatedList[index].verses
         };
       } else {
         updatedList = [
-          { id: entryId, title: finalTitle, date: formattedDate, text: text || (finalImageUrl ? "(Photo Reflection)" : ""), method, timestamp: now, image: finalImageUrl || undefined },
+          {
+            id: entryId,
+            title: finalTitle,
+            date: formattedDate,
+            text: text || (finalImageUrl ? "(Photo Reflection)" : ""),
+            method,
+            timestamp: now,
+            image: finalImageUrl || undefined,
+            verses: verses && verses.length > 0 ? verses : undefined
+          },
           ...currentList
         ];
       }
@@ -247,7 +276,8 @@ export async function saveUserDevotion(
           text: text || (finalImageUrl ? "(Photo Reflection)" : ""),
           method,
           timestamp: now,
-          image: image !== undefined ? (finalImageUrl || undefined) : updatedList[existingDateIndex].image
+          image: image !== undefined ? (finalImageUrl || undefined) : updatedList[existingDateIndex].image,
+          verses: verses !== undefined ? (verses.length > 0 ? verses : undefined) : updatedList[existingDateIndex].verses
         };
       } else {
         const newEntry: DevotionEntry = {
@@ -257,7 +287,8 @@ export async function saveUserDevotion(
           text: text || (finalImageUrl ? "(Photo Reflection)" : ""),
           method,
           timestamp: now,
-          image: finalImageUrl || undefined
+          image: finalImageUrl || undefined,
+          verses: verses && verses.length > 0 ? verses : undefined
         };
         updatedList = [newEntry, ...currentList];
       }
